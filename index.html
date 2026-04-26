@@ -1,0 +1,985 @@
+"use client";
+
+import { useState, useEffect, useRef } from "react";
+import {
+  Mail, Lock, User, Eye, EyeOff,
+  ArrowRight, AlertCircle, Loader2,
+} from "lucide-react";
+
+/* ─── FONT IMPORT ───────────────────────────────────────── */
+const FONT_URL =
+  "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500;1,600&family=Figtree:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap";
+
+/* ─── STYLES ─────────────────────────────────────────────── */
+const STYLES = `
+@import url('${FONT_URL}');
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --parchment:    #F4EFE6;
+  --parchment-lo: #EDE7DC;
+  --white:        #FFFFFF;
+  --ink:          #1C1510;
+  --ink-mid:      #4A3D35;
+  --ink-light:    #8A7D74;
+  --terra:        #C25539;
+  --terra-dim:    rgba(194, 85, 57, 0.09);
+  --terra-glow:   rgba(194, 85, 57, 0.18);
+  --sage:         #4D7A60;
+  --border:       #DDD5C9;
+  --border-soft:  #EDE7DC;
+  --focus-ring:   rgba(194, 85, 57, 0.22);
+  --shadow-sm:    0 1px 3px rgba(28, 21, 16, 0.07);
+  --shadow-md:    0 4px 16px rgba(28, 21, 16, 0.1);
+}
+
+body {
+  font-family: 'Figtree', sans-serif;
+  background: var(--white);
+  color: var(--ink);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+}
+
+/* ─── ROOT LAYOUT ─── */
+.auth-root {
+  display: flex;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ─── LEFT PANEL ─── */
+.lp {
+  flex: 0 0 52%;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  background: var(--parchment);
+  padding: 44px 52px 44px 52px;
+}
+
+/* subtle cross-hatch pattern */
+.lp::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image:
+    repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(28,21,16,0.04) 39px, rgba(28,21,16,0.04) 40px),
+    repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(28,21,16,0.04) 39px, rgba(28,21,16,0.04) 40px);
+  pointer-events: none;
+}
+
+/* bottom-right warm glow */
+.lp::after {
+  content: '';
+  position: absolute;
+  bottom: -100px; right: -80px;
+  width: 420px; height: 420px;
+  border-radius: 50%;
+  background: radial-gradient(circle at center, rgba(194,85,57,0.07) 0%, transparent 65%);
+  pointer-events: none;
+}
+
+/* ─── BRAND ─── */
+.brand {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.brand-mark {
+  width: 36px; height: 36px;
+  border-radius: 8px;
+  background: var(--ink);
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+}
+.brand-mark svg { color: var(--parchment); }
+.brand-name {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 20px;
+  font-weight: 600;
+  letter-spacing: -0.3px;
+  color: var(--ink);
+  line-height: 1;
+}
+.brand-sub {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+  margin-top: 2px;
+}
+
+/* ─── HERO SECTION ─── */
+.lp-hero {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 32px 0 20px;
+  gap: 0;
+}
+
+.lp-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--terra);
+  margin-bottom: 18px;
+}
+.lp-eyebrow-line {
+  display: block;
+  width: 28px; height: 1px;
+  background: var(--terra);
+  opacity: 0.5;
+}
+
+.lp-headline {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: clamp(42px, 4.8vw, 68px);
+  font-weight: 300;
+  line-height: 1.05;
+  letter-spacing: -2px;
+  color: var(--ink);
+  margin-bottom: 20px;
+}
+.lp-headline em {
+  font-style: italic;
+  font-weight: 400;
+  color: var(--terra);
+}
+
+.lp-desc {
+  font-size: 14.5px;
+  font-weight: 400;
+  color: var(--ink-light);
+  line-height: 1.72;
+  max-width: 380px;
+  margin-bottom: 32px;
+}
+
+/* ─── FEATURE LIST ─── */
+.feature-list {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin-bottom: 36px;
+}
+.feature-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-mid);
+}
+.feature-dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--terra);
+  flex-shrink: 0;
+  opacity: 0.7;
+}
+
+/* ─── DIVIDER LINE ─── */
+.lp-rule {
+  width: 100%;
+  height: 1px;
+  background: var(--border);
+  margin-bottom: 24px;
+}
+
+/* ─── STATS ─── */
+.stats-row {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  gap: 0;
+}
+.stat-item {
+  flex: 1;
+  padding-right: 24px;
+  border-right: 1px solid var(--border);
+  margin-right: 24px;
+}
+.stat-item:last-child {
+  border-right: none;
+  margin-right: 0;
+  padding-right: 0;
+}
+.stat-value {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 30px;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: -1px;
+  line-height: 1;
+}
+.stat-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+  margin-top: 5px;
+}
+.stat-delta {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  color: var(--sage);
+  margin-top: 3px;
+}
+
+/* ─── ABSTRACT ILLUSTRATION ─── */
+.lp-illustration {
+  position: absolute;
+  bottom: 80px; right: -20px;
+  z-index: 1;
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+/* ─── RIGHT PANEL ─── */
+.rp {
+  flex: 1;
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 48px;
+  background: var(--white);
+  overflow-y: auto;
+}
+
+/* thin vertical separator */
+.rp::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 1px; height: 100%;
+  background: var(--border-soft);
+}
+
+/* ─── AUTH CARD ─── */
+.auth-card {
+  width: 100%;
+  max-width: 380px;
+  animation: cardRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes cardRise {
+  from { opacity: 0; transform: translateY(18px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.auth-header {
+  margin-bottom: 28px;
+}
+.auth-title {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 38px;
+  font-weight: 400;
+  letter-spacing: -1.2px;
+  color: var(--ink);
+  line-height: 1.1;
+}
+.auth-title em {
+  font-style: italic;
+  color: var(--terra);
+}
+.auth-sub {
+  font-size: 14px;
+  color: var(--ink-light);
+  margin-top: 7px;
+  line-height: 1.6;
+}
+
+/* ─── TAB SWITCHER ─── */
+.tabs {
+  display: flex;
+  position: relative;
+  border-bottom: 1.5px solid var(--border);
+  margin-bottom: 26px;
+  gap: 0;
+}
+.tab-btn {
+  flex: 1;
+  padding: 10px 0 12px;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: 'Figtree', sans-serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-light);
+  transition: color 0.2s;
+  letter-spacing: 0.01em;
+}
+.tab-btn.active { color: var(--ink); }
+.tab-indicator {
+  position: absolute;
+  bottom: -1.5px;
+  height: 2px;
+  background: var(--terra);
+  border-radius: 1px;
+  transition: left 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* ─── FORM ─── */
+.field-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  margin-bottom: 6px;
+}
+
+.field { display: flex; flex-direction: column; gap: 6px; }
+
+.field-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+}
+
+.field-box {
+  position: relative;
+  display: flex;
+  align-items: center;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  background: var(--white);
+  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+}
+.field-box:focus-within {
+  border-color: var(--terra);
+  box-shadow: 0 0 0 4px var(--focus-ring);
+  background: rgba(194,85,57,0.015);
+}
+
+.field-ico {
+  position: absolute;
+  left: 13px;
+  color: var(--ink-light);
+  display: flex;
+  transition: color 0.2s;
+  pointer-events: none;
+}
+.field-box:focus-within .field-ico { color: var(--terra); }
+
+.field-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  outline: none;
+  padding: 13px 14px 13px 40px;
+  font-family: 'Figtree', sans-serif;
+  font-size: 14px;
+  color: var(--ink);
+  letter-spacing: 0.01em;
+}
+.field-input::placeholder { color: #C4B9B0; }
+
+.field-right {
+  position: absolute;
+  right: 12px;
+  display: flex;
+}
+.eye-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: var(--ink-light);
+  display: flex;
+  padding: 3px;
+  border-radius: 4px;
+  transition: color 0.15s;
+}
+.eye-btn:hover { color: var(--ink); }
+
+/* ─── FORGOT ─── */
+.forgot-row {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -3px;
+}
+.forgot-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: 'Figtree', sans-serif;
+  font-size: 12.5px;
+  color: var(--ink-light);
+  transition: color 0.2s;
+}
+.forgot-btn:hover { color: var(--terra); }
+
+/* ─── ERROR ─── */
+.error-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  margin-bottom: 16px;
+  background: rgba(194,85,57,0.07);
+  border: 1px solid rgba(194,85,57,0.2);
+  font-size: 13.5px;
+  color: #A83E26;
+  line-height: 1.45;
+  animation: shakeIn 0.35s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+}
+.error-box svg { flex-shrink: 0; margin-top: 1px; color: var(--terra); }
+
+@keyframes shakeIn {
+  0%  { transform: translateX(-6px); opacity: 0; }
+  40% { transform: translateX(5px); }
+  70% { transform: translateX(-3px); }
+  100%{ transform: translateX(0); opacity: 1; }
+}
+
+/* ─── SUBMIT BUTTON ─── */
+.submit-btn {
+  width: 100%;
+  padding: 14.5px 20px;
+  margin-top: 18px;
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  font-family: 'Figtree', sans-serif;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--white);
+  background: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  letter-spacing: 0.01em;
+  transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+  box-shadow: 0 2px 8px rgba(28,21,16,0.2);
+  position: relative;
+  overflow: hidden;
+}
+.submit-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--terra);
+  transform: translateX(-101%);
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.submit-btn:hover::before { transform: translateX(0); }
+.submit-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(194,85,57,0.3);
+}
+.submit-btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(194,85,57,0.2);
+}
+.submit-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+  transform: none !important;
+}
+.submit-btn-inner {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.submit-btn svg { transition: transform 0.2s; }
+.submit-btn:hover svg:last-child { transform: translateX(3px); }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 0.75s linear infinite; }
+
+/* ─── DIVIDER ─── */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 22px 0;
+}
+.divider::before, .divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--border-soft);
+}
+.divider span {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+  white-space: nowrap;
+}
+
+/* ─── OAUTH ─── */
+.oauth-row { display: flex; gap: 10px; }
+.oauth-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11.5px 14px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border);
+  background: var(--white);
+  cursor: pointer;
+  font-family: 'Figtree', sans-serif;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-mid);
+  transition: border-color 0.2s, background 0.2s, color 0.2s, transform 0.15s;
+}
+.oauth-btn:hover {
+  border-color: var(--ink);
+  background: var(--parchment);
+  color: var(--ink);
+  transform: translateY(-1px);
+}
+
+/* ─── SWITCH ─── */
+.switch-line {
+  margin-top: 22px;
+  text-align: center;
+  font-size: 13.5px;
+  color: var(--ink-light);
+}
+.switch-link {
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-family: 'Figtree', sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--terra);
+  padding: 0;
+  transition: opacity 0.15s;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 2px;
+  transition: text-decoration-color 0.2s;
+}
+.switch-link:hover { text-decoration-color: var(--terra); }
+
+/* ─── FORM PANEL TRANSITION ─── */
+.form-panel {
+  animation: panelFade 0.22s ease both;
+}
+@keyframes panelFade {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── LEFT PANEL STAGGER ─── */
+.lp-brand-anim   { animation: lpSlide 0.6s 0.05s cubic-bezier(0.22,1,0.36,1) both; }
+.lp-eyebrow-anim { animation: lpSlide 0.6s 0.15s cubic-bezier(0.22,1,0.36,1) both; }
+.lp-hl-anim      { animation: lpSlide 0.7s 0.22s cubic-bezier(0.22,1,0.36,1) both; }
+.lp-desc-anim    { animation: lpSlide 0.6s 0.3s  cubic-bezier(0.22,1,0.36,1) both; }
+.lp-feat-anim    { animation: lpSlide 0.6s 0.38s cubic-bezier(0.22,1,0.36,1) both; }
+.lp-stats-anim   { animation: lpSlide 0.6s 0.46s cubic-bezier(0.22,1,0.36,1) both; }
+
+@keyframes lpSlide {
+  from { opacity: 0; transform: translateX(-16px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+/* ─── RESPONSIVE ─── */
+@media (max-width: 860px) {
+  .lp { display: none; }
+  .rp::before { display: none; }
+  .rp { padding: 32px 24px; }
+}
+`;
+
+/* ─── ICONS ─────────────────────────────────────────────── */
+function BrandIcon() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
+      <rect x="1" y="9" width="3.5" height="8" rx="1" fill="currentColor" opacity="0.5"/>
+      <rect x="6" y="5" width="3.5" height="12" rx="1" fill="currentColor" opacity="0.75"/>
+      <rect x="11" y="1" width="3.5" height="16" rx="1" fill="currentColor"/>
+      <path d="M2.75 8.5C5 5.5 7.75 4 9 4.5C10.5 5 13 2 14.5 1.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.9"/>
+    </svg>
+  );
+}
+
+function GoogleIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
+      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
+      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
+      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
+      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
+    </svg>
+  );
+}
+
+function GitHubIcon() {
+  return (
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+      <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
+    </svg>
+  );
+}
+
+/* ─── ABSTRACT DATA ILLUSTRATION ────────────────────────── */
+function DataIllustration() {
+  return (
+    <svg
+      className="lp-illustration"
+      width="340" height="280"
+      viewBox="0 0 340 280"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+    >
+      {/* Grid dots */}
+      {Array.from({ length: 8 }, (_, row) =>
+        Array.from({ length: 10 }, (_, col) => (
+          <circle
+            key={`${row}-${col}`}
+            cx={col * 34 + 10}
+            cy={row * 34 + 10}
+            r={row * col % 3 === 0 ? 3 : 1.5}
+            fill="#1C1510"
+          />
+        ))
+      )}
+      {/* Trend curves */}
+      <path
+        d="M10 230 C60 200 100 160 140 140 C180 120 220 90 280 60"
+        stroke="#C25539" strokeWidth="2.5" strokeLinecap="round"
+        fill="none" opacity="0.9"
+      />
+      <path
+        d="M10 260 C70 240 120 210 170 190 C220 168 260 140 310 110"
+        stroke="#1C1510" strokeWidth="1.5" strokeLinecap="round"
+        fill="none" opacity="0.5" strokeDasharray="6 4"
+      />
+      {/* Data point highlights */}
+      <circle cx="140" cy="140" r="6" fill="#C25539" opacity="0.9"/>
+      <circle cx="210" cy="100" r="4" fill="#C25539" opacity="0.6"/>
+      <circle cx="280" cy="60"  r="5" fill="#C25539" opacity="0.8"/>
+      {/* Vertical reference lines */}
+      <line x1="140" y1="140" x2="140" y2="272" stroke="#C25539" strokeWidth="1" opacity="0.3" strokeDasharray="3 3"/>
+      <line x1="280" y1="60"  x2="280" y2="272" stroke="#C25539" strokeWidth="1" opacity="0.2" strokeDasharray="3 3"/>
+    </svg>
+  );
+}
+
+/* ─── FIELD COMPONENT ─────────────────────────────────────── */
+function Field({ id, label, type, placeholder, icon, value, onChange, rightSlot, autoComplete }) {
+  return (
+    <div className="field">
+      <label htmlFor={id} className="field-label">{label}</label>
+      <div className="field-box">
+        <span className="field-ico">{icon}</span>
+        <input
+          id={id} type={type}
+          placeholder={placeholder}
+          autoComplete={autoComplete}
+          value={value}
+          onChange={e => onChange(e.target.value)}
+          className="field-input"
+        />
+        {rightSlot && <span className="field-right">{rightSlot}</span>}
+      </div>
+    </div>
+  );
+}
+
+/* ─── MAIN ───────────────────────────────────────────────── */
+export default function AuthPage() {
+  const [mode, setMode]       = useState("login");
+  const [showPw, setShowPw]   = useState(false);
+  const [showCf, setShowCf]   = useState(false);
+  const [name, setName]       = useState("");
+  const [email, setEmail]     = useState("");
+  const [pw, setPw]           = useState("");
+  const [cf, setCf]           = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError]     = useState("");
+
+  const tabsRef = useRef(null);
+  const [indicator, setIndicator] = useState({ left: 0, width: 0 });
+
+  // Tab indicator positioning
+  useEffect(() => {
+    if (!tabsRef.current) return;
+    const btns = tabsRef.current.querySelectorAll(".tab-btn");
+    const idx  = mode === "login" ? 0 : 1;
+    const btn  = btns[idx];
+    if (btn) setIndicator({ left: btn.offsetLeft, width: btn.offsetWidth });
+  }, [mode]);
+
+  const switchMode = (next) => { setMode(next); setError(""); };
+
+  const handleSubmit = async () => {
+    setError("");
+    if (mode === "signup" && pw !== cf) {
+      setError("Passwords do not match. Please check and try again.");
+      return;
+    }
+    setLoading(true);
+    try {
+      /* ── Replace with real API calls ────────────────────── */
+      await new Promise(r => setTimeout(r, 1300));
+      // const res = await login(email, pw);
+      // saveSession(res.token, res.user);
+      // router.push("/dashboard");
+      /* ──────────────────────────────────────────────────── */
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const features = [
+    "Query your data in plain English",
+    "Instant chart & visualization generation",
+    "Multi-format ingest — CSV, JSON, Parquet",
+    "Pyodide-powered in-browser computation",
+  ];
+
+  const stats = [
+    { value: "4.2K", label: "Datasets",  delta: "+18% this mo." },
+    { value: "98K",  label: "Queries",   delta: "+34% this mo." },
+    { value: "99.2", label: "Accuracy",  delta: "Maintained" },
+  ];
+
+  return (
+    <>
+      <style dangerouslySetInnerHTML={{ __html: STYLES }} />
+      <div className="auth-root">
+
+        {/* ════════════════ LEFT PANEL ════════════════ */}
+        <div className="lp">
+          <DataIllustration />
+
+          {/* Brand */}
+          <div className="brand lp-brand-anim">
+            <div className="brand-mark">
+              <BrandIcon />
+            </div>
+            <div>
+              <div className="brand-name">DataLens</div>
+              <div className="brand-sub">Analytics Platform</div>
+            </div>
+          </div>
+
+          {/* Hero */}
+          <div className="lp-hero">
+            <div className="lp-eyebrow lp-eyebrow-anim">
+              <span className="lp-eyebrow-line" />
+              Intelligence-first analytics
+            </div>
+
+            <h1 className="lp-headline lp-hl-anim">
+              Data should<br />
+              speak for<br />
+              <em>itself.</em>
+            </h1>
+
+            <p className="lp-desc lp-desc-anim">
+              Bridge the gap between spreadsheets and code. DataLens translates
+              plain English into insights — no SQL required.
+            </p>
+
+            <div className="feature-list lp-feat-anim">
+              {features.map((f) => (
+                <div key={f} className="feature-item">
+                  <span className="feature-dot" />
+                  {f}
+                </div>
+              ))}
+            </div>
+
+            <div className="lp-rule" />
+          </div>
+
+          {/* Stats row */}
+          <div className="stats-row lp-stats-anim">
+            {stats.map((s) => (
+              <div key={s.label} className="stat-item">
+                <div className="stat-value">{s.value}</div>
+                <div className="stat-label">{s.label}</div>
+                <div className="stat-delta">{s.delta}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* ════════════════ RIGHT PANEL ════════════════ */}
+        <div className="rp">
+          <div className="auth-card">
+
+            {/* Header */}
+            <div className="auth-header">
+              <h2 className="auth-title">
+                {mode === "login"
+                  ? <>Welcome <em>back.</em></>
+                  : <>Get <em>started.</em></>
+                }
+              </h2>
+              <p className="auth-sub">
+                {mode === "login"
+                  ? "Sign in to your workspace and continue where you left off."
+                  : "Create your account and start exploring your data in minutes."}
+              </p>
+            </div>
+
+            {/* Tabs */}
+            <div className="tabs" ref={tabsRef}>
+              <div
+                className="tab-indicator"
+                style={{ left: indicator.left, width: indicator.width }}
+              />
+              <button
+                className={`tab-btn ${mode === "login" ? "active" : ""}`}
+                onClick={() => switchMode("login")}
+              >
+                Sign In
+              </button>
+              <button
+                className={`tab-btn ${mode === "signup" ? "active" : ""}`}
+                onClick={() => switchMode("signup")}
+              >
+                Sign Up
+              </button>
+            </div>
+
+            {/* Form */}
+            <div key={mode} className="form-panel">
+              {error && (
+                <div className="error-box">
+                  <AlertCircle size={14} />
+                  {error}
+                </div>
+              )}
+
+              <div className="field-stack">
+                {mode === "signup" && (
+                  <Field
+                    id="name" label="Full Name" type="text"
+                    placeholder="Jane Smith"
+                    icon={<User size={14} />}
+                    value={name} onChange={setName}
+                    autoComplete="name"
+                  />
+                )}
+                <Field
+                  id="email" label="Email Address" type="email"
+                  placeholder="you@company.com"
+                  icon={<Mail size={14} />}
+                  value={email} onChange={setEmail}
+                  autoComplete="email"
+                />
+                <Field
+                  id="pw" label="Password"
+                  type={showPw ? "text" : "password"}
+                  placeholder="••••••••••••"
+                  icon={<Lock size={14} />}
+                  value={pw} onChange={setPw}
+                  autoComplete={mode === "login" ? "current-password" : "new-password"}
+                  rightSlot={
+                    <button className="eye-btn" type="button" onClick={() => setShowPw(p => !p)}>
+                      {showPw ? <EyeOff size={14} /> : <Eye size={14} />}
+                    </button>
+                  }
+                />
+                {mode === "signup" && (
+                  <Field
+                    id="cf" label="Confirm Password"
+                    type={showCf ? "text" : "password"}
+                    placeholder="••••••••••••"
+                    icon={<Lock size={14} />}
+                    value={cf} onChange={setCf}
+                    autoComplete="new-password"
+                    rightSlot={
+                      <button className="eye-btn" type="button" onClick={() => setShowCf(p => !p)}>
+                        {showCf ? <EyeOff size={14} /> : <Eye size={14} />}
+                      </button>
+                    }
+                  />
+                )}
+                {mode === "login" && (
+                  <div className="forgot-row">
+                    <button className="forgot-btn" type="button">
+                      Forgot password?
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <button
+                className="submit-btn"
+                type="button"
+                onClick={handleSubmit}
+                disabled={loading}
+              >
+                <span className="submit-btn-inner">
+                  {loading ? (
+                    <><Loader2 size={14} className="spin" />
+                    {mode === "login" ? "Signing in…" : "Creating account…"}</>
+                  ) : (
+                    <>{mode === "login" ? "Sign In to Workspace" : "Create Account"}
+                    <ArrowRight size={14} /></>
+                  )}
+                </span>
+              </button>
+            </div>
+
+            {/* Divider */}
+            <div className="divider">
+              <span>or continue with</span>
+            </div>
+
+            {/* OAuth */}
+            <div className="oauth-row">
+              <button className="oauth-btn" type="button">
+                <GoogleIcon /> Google
+              </button>
+              <button className="oauth-btn" type="button">
+                <GitHubIcon /> GitHub
+              </button>
+            </div>
+
+            {/* Switch */}
+            <p className="switch-line">
+              {mode === "login" ? "Don't have an account? " : "Already have an account? "}
+              <button
+                className="switch-link"
+                type="button"
+                onClick={() => switchMode(mode === "login" ? "signup" : "login")}
+              >
+                {mode === "login" ? "Sign up free" : "Sign in"}
+              </button>
+            </p>
+
+          </div>
+        </div>
+
+      </div>
+    </>
+  );
+}
