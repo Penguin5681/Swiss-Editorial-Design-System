@@ -1,985 +1,2091 @@
-"use client";
-
-import { useState, useEffect, useRef } from "react";
-import {
-  Mail, Lock, User, Eye, EyeOff,
-  ArrowRight, AlertCircle, Loader2,
-} from "lucide-react";
-
-/* ─── FONT IMPORT ───────────────────────────────────────── */
-const FONT_URL =
-  "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500;1,600&family=Figtree:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap";
-
-/* ─── STYLES ─────────────────────────────────────────────── */
-const STYLES = `
-@import url('${FONT_URL}');
-
-*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DataLens — Design System v1.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400;1,500;1,600&family=Figtree:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ════════════════════════════════════════════
+   DESIGN SYSTEM TOKENS
+════════════════════════════════════════════ */
 :root {
-  --parchment:    #F4EFE6;
-  --parchment-lo: #EDE7DC;
-  --white:        #FFFFFF;
-  --ink:          #1C1510;
-  --ink-mid:      #4A3D35;
-  --ink-light:    #8A7D74;
-  --terra:        #C25539;
-  --terra-dim:    rgba(194, 85, 57, 0.09);
-  --terra-glow:   rgba(194, 85, 57, 0.18);
-  --sage:         #4D7A60;
-  --border:       #DDD5C9;
-  --border-soft:  #EDE7DC;
-  --focus-ring:   rgba(194, 85, 57, 0.22);
-  --shadow-sm:    0 1px 3px rgba(28, 21, 16, 0.07);
-  --shadow-md:    0 4px 16px rgba(28, 21, 16, 0.1);
+  /* — Color — */
+  --parchment:       #F4EFE6;
+  --parchment-lo:    #EDE7DC;
+  --parchment-hi:    #FAF7F2;
+  --white:           #FFFFFF;
+  --ink:             #1C1510;
+  --ink-mid:         #4A3D35;
+  --ink-light:       #8A7D74;
+  --ink-ghost:       #C4B9B0;
+  --terra:           #C25539;
+  --terra-dim:       rgba(194, 85, 57, 0.09);
+  --terra-glow:      rgba(194, 85, 57, 0.22);
+  --terra-dark:      #9E3D26;
+  --sage:            #4D7A60;
+  --sage-dim:        rgba(77, 122, 96, 0.12);
+  --border:          #DDD5C9;
+  --border-soft:     #EDE7DC;
+  --border-strong:   #C4B9B0;
+  /* — Typography — */
+  --font-display:   'Cormorant Garamond', Georgia, serif;
+  --font-body:      'Figtree', system-ui, sans-serif;
+  --font-mono:      'JetBrains Mono', 'Courier New', monospace;
+  /* — Spacing — */
+  --space-1:  4px;
+  --space-2:  8px;
+  --space-3:  12px;
+  --space-4:  16px;
+  --space-5:  20px;
+  --space-6:  24px;
+  --space-8:  32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-14: 56px;
+  /* — Radius — */
+  --radius-sm:   4px;
+  --radius-md:   8px;
+  --radius-lg:   10px;
+  --radius-xl:   14px;
+  --radius-full: 9999px;
+  /* — Shadow — */
+  --shadow-sm:    0 1px 3px rgba(28,21,16,0.07);
+  --shadow-md:    0 2px 8px rgba(28,21,16,0.12);
+  --shadow-lg:    0 6px 20px rgba(194,85,57,0.22);
+  --shadow-focus: 0 0 0 4px var(--terra-glow);
+  /* — Motion — */
+  --ease-enter:   cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring:  cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-exit:    cubic-bezier(0.4, 0, 1, 1);
+  --ease-std:     cubic-bezier(0.4, 0, 0.2, 1);
+  --dur-fast:     150ms;
+  --dur-base:     220ms;
+  --dur-slow:     350ms;
+  --dur-enter:    600ms;
 }
 
+/* ════════════════════════════════════════════
+   BASE
+════════════════════════════════════════════ */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
 body {
-  font-family: 'Figtree', sans-serif;
-  background: var(--white);
+  font-family: var(--font-body);
+  background: var(--parchment-hi);
   color: var(--ink);
+  font-size: 14px;
+  line-height: 1.6;
   -webkit-font-smoothing: antialiased;
-  overflow: hidden;
 }
 
-/* ─── ROOT LAYOUT ─── */
-.auth-root {
-  display: flex;
+/* ════════════════════════════════════════════
+   LAYOUT
+════════════════════════════════════════════ */
+.ds-layout {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  min-height: 100vh;
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  position: sticky;
+  top: 0;
   height: 100vh;
-  overflow: hidden;
-}
-
-/* ─── LEFT PANEL ─── */
-.lp {
-  flex: 0 0 52%;
-  position: relative;
-  overflow: hidden;
+  overflow-y: auto;
+  background: var(--ink);
+  padding: 32px 0 32px;
   display: flex;
   flex-direction: column;
-  background: var(--parchment);
-  padding: 44px 52px 44px 52px;
+  gap: 0;
+  scrollbar-width: none;
 }
+.sidebar::-webkit-scrollbar { display: none; }
 
-/* subtle cross-hatch pattern */
-.lp::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image:
-    repeating-linear-gradient(0deg, transparent, transparent 39px, rgba(28,21,16,0.04) 39px, rgba(28,21,16,0.04) 40px),
-    repeating-linear-gradient(90deg, transparent, transparent 39px, rgba(28,21,16,0.04) 39px, rgba(28,21,16,0.04) 40px);
-  pointer-events: none;
-}
-
-/* bottom-right warm glow */
-.lp::after {
-  content: '';
-  position: absolute;
-  bottom: -100px; right: -80px;
-  width: 420px; height: 420px;
-  border-radius: 50%;
-  background: radial-gradient(circle at center, rgba(194,85,57,0.07) 0%, transparent 65%);
-  pointer-events: none;
-}
-
-/* ─── BRAND ─── */
-.brand {
-  position: relative;
-  z-index: 2;
+.sidebar-brand {
   display: flex;
   align-items: center;
-  gap: 11px;
+  gap: 10px;
+  padding: 0 20px 28px;
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  margin-bottom: 20px;
 }
-.brand-mark {
-  width: 36px; height: 36px;
-  border-radius: 8px;
-  background: var(--ink);
+.sidebar-mark {
+  width: 30px; height: 30px;
+  border-radius: var(--radius-md);
+  background: var(--terra);
   display: flex; align-items: center; justify-content: center;
   flex-shrink: 0;
 }
-.brand-mark svg { color: var(--parchment); }
-.brand-name {
-  font-family: 'Cormorant Garamond', serif;
+.sidebar-name {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--parchment);
+  letter-spacing: -0.2px;
+  line-height: 1;
+}
+.sidebar-ver {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  color: rgba(244,239,230,0.35);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  margin-top: 2px;
+}
+
+.nav-section-label {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: rgba(244,239,230,0.25);
+  padding: 14px 20px 6px;
+}
+.nav-link {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 20px;
+  font-size: 13px;
+  font-weight: 400;
+  color: rgba(244,239,230,0.5);
+  text-decoration: none;
+  transition: color var(--dur-fast), background var(--dur-fast);
+  border-left: 2px solid transparent;
+}
+.nav-link:hover { color: var(--parchment); background: rgba(255,255,255,0.04); }
+.nav-link.active { color: var(--parchment); border-left-color: var(--terra); background: rgba(194,85,57,0.08); }
+.nav-dot {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.5;
+  flex-shrink: 0;
+}
+
+/* ── Main content ── */
+.main {
+  padding: 56px 64px 100px;
+  max-width: 960px;
+}
+
+/* ════════════════════════════════════════════
+   SECTIONS
+════════════════════════════════════════════ */
+.section { margin-bottom: 72px; }
+
+.section-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--terra);
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.section-label::before {
+  content: '';
+  display: block;
+  width: 20px; height: 1px;
+  background: var(--terra);
+  opacity: 0.6;
+}
+.section-title {
+  font-family: var(--font-display);
+  font-size: 38px;
+  font-weight: 300;
+  letter-spacing: -1.5px;
+  color: var(--ink);
+  line-height: 1.05;
+  margin-bottom: 10px;
+}
+.section-title em {
+  font-style: italic;
+  color: var(--terra);
+}
+.section-desc {
+  font-size: 14.5px;
+  color: var(--ink-light);
+  line-height: 1.7;
+  max-width: 580px;
+  margin-bottom: 36px;
+}
+.section-rule {
+  height: 1px;
+  background: var(--border);
+  margin-bottom: 36px;
+}
+
+/* ════════════════════════════════════════════
+   HERO
+════════════════════════════════════════════ */
+.ds-hero {
+  margin-bottom: 72px;
+  padding-bottom: 56px;
+  border-bottom: 1px solid var(--border);
+}
+.ds-hero-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--terra);
+  margin-bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ds-hero-eyebrow::before {
+  content: '';
+  display: block;
+  width: 22px; height: 1px;
+  background: var(--terra); opacity: 0.6;
+}
+.ds-hero-title {
+  font-family: var(--font-display);
+  font-size: 60px;
+  font-weight: 300;
+  letter-spacing: -2.5px;
+  line-height: 1.0;
+  color: var(--ink);
+  margin-bottom: 16px;
+}
+.ds-hero-title em {
+  font-style: italic;
+  color: var(--terra);
+}
+.ds-hero-desc {
+  font-size: 15.5px;
+  color: var(--ink-light);
+  line-height: 1.72;
+  max-width: 520px;
+  margin-bottom: 28px;
+}
+.ds-hero-meta {
+  display: flex;
+  gap: 32px;
+}
+.ds-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ds-meta-val {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: -0.5px;
+  color: var(--ink);
+}
+.ds-meta-lbl {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+}
+
+/* ════════════════════════════════════════════
+   PRINCIPLES
+════════════════════════════════════════════ */
+.principles-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+.principle-card {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 24px 26px;
+  transition: border-color var(--dur-base), transform var(--dur-base);
+}
+.principle-card:hover { border-color: var(--terra); transform: translateY(-2px); }
+.principle-num {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 300;
+  color: var(--terra);
+  letter-spacing: -1px;
+  line-height: 1;
+  margin-bottom: 12px;
+  opacity: 0.6;
+}
+.principle-title {
+  font-family: var(--font-body);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 7px;
+}
+.principle-desc {
+  font-size: 13.5px;
+  color: var(--ink-light);
+  line-height: 1.65;
+}
+
+/* ════════════════════════════════════════════
+   COLOR
+════════════════════════════════════════════ */
+.color-group { margin-bottom: 32px; }
+.color-group-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+  margin-bottom: 12px;
+}
+.color-row { display: flex; gap: 0; border-radius: var(--radius-lg); overflow: hidden; border: 1px solid var(--border); }
+.color-chip {
+  flex: 1;
+  height: 64px;
+  position: relative;
+  cursor: default;
+}
+.color-chip-info {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  padding: 6px 8px;
+  background: rgba(0,0,0,0.28);
+  backdrop-filter: blur(4px);
+  opacity: 0;
+  transition: opacity var(--dur-fast);
+}
+.color-chip:hover .color-chip-info { opacity: 1; }
+.color-chip-hex {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: rgba(255,255,255,0.9);
+  letter-spacing: 0.06em;
+}
+
+.color-swatch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 14px;
+}
+.color-swatch {
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+.color-swatch-block {
+  height: 72px;
+}
+.color-swatch-body {
+  padding: 10px 12px;
+  background: var(--white);
+}
+.color-swatch-name {
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 2px;
+}
+.color-swatch-var {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--ink-light);
+  letter-spacing: 0.04em;
+}
+.color-swatch-hex {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--terra);
+  margin-top: 2px;
+}
+
+/* ════════════════════════════════════════════
+   TYPOGRAPHY
+════════════════════════════════════════════ */
+.type-sample-block {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.type-sample-preview {
+  padding: 28px 32px;
+  background: var(--white);
+  border-bottom: 1px solid var(--border-soft);
+}
+.type-sample-meta {
+  display: flex;
+  gap: 0;
+}
+.type-meta-item {
+  flex: 1;
+  padding: 12px 16px;
+  border-right: 1px solid var(--border-soft);
+  background: var(--parchment-hi);
+}
+.type-meta-item:last-child { border-right: none; }
+.type-meta-label {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+  margin-bottom: 3px;
+}
+.type-meta-val {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-mid);
+}
+
+/* Type specimens */
+.t-display-xl {
+  font-family: var(--font-display);
+  font-size: 56px;
+  font-weight: 300;
+  letter-spacing: -2px;
+  line-height: 1.05;
+  color: var(--ink);
+}
+.t-display-xl em { font-style: italic; color: var(--terra); }
+.t-display-l {
+  font-family: var(--font-display);
+  font-size: 38px;
+  font-weight: 400;
+  letter-spacing: -1.2px;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.t-display-l em { font-style: italic; color: var(--terra); }
+.t-display-m {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 500;
+  letter-spacing: -0.8px;
+  line-height: 1.15;
+  color: var(--ink);
+}
+.t-display-s {
+  font-family: var(--font-display);
   font-size: 20px;
   font-weight: 600;
   letter-spacing: -0.3px;
   color: var(--ink);
-  line-height: 1;
 }
-.brand-sub {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 9px;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--ink-light);
-  margin-top: 2px;
-}
-
-/* ─── HERO SECTION ─── */
-.lp-hero {
-  position: relative;
-  z-index: 2;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 32px 0 20px;
-  gap: 0;
-}
-
-.lp-eyebrow {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 9.5px;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-  color: var(--terra);
-  margin-bottom: 18px;
-}
-.lp-eyebrow-line {
-  display: block;
-  width: 28px; height: 1px;
-  background: var(--terra);
-  opacity: 0.5;
-}
-
-.lp-headline {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: clamp(42px, 4.8vw, 68px);
-  font-weight: 300;
-  line-height: 1.05;
-  letter-spacing: -2px;
-  color: var(--ink);
-  margin-bottom: 20px;
-}
-.lp-headline em {
-  font-style: italic;
+.t-body-l {
+  font-family: var(--font-body);
+  font-size: 15px;
   font-weight: 400;
-  color: var(--terra);
-}
-
-.lp-desc {
-  font-size: 14.5px;
-  font-weight: 400;
-  color: var(--ink-light);
   line-height: 1.72;
-  max-width: 380px;
-  margin-bottom: 32px;
-}
-
-/* ─── FEATURE LIST ─── */
-.feature-list {
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-  margin-bottom: 36px;
-}
-.feature-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 13px;
-  font-weight: 400;
   color: var(--ink-mid);
 }
-.feature-dot {
-  width: 6px; height: 6px;
-  border-radius: 50%;
-  background: var(--terra);
-  flex-shrink: 0;
-  opacity: 0.7;
-}
-
-/* ─── DIVIDER LINE ─── */
-.lp-rule {
-  width: 100%;
-  height: 1px;
-  background: var(--border);
-  margin-bottom: 24px;
-}
-
-/* ─── STATS ─── */
-.stats-row {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  gap: 0;
-}
-.stat-item {
-  flex: 1;
-  padding-right: 24px;
-  border-right: 1px solid var(--border);
-  margin-right: 24px;
-}
-.stat-item:last-child {
-  border-right: none;
-  margin-right: 0;
-  padding-right: 0;
-}
-.stat-value {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 30px;
-  font-weight: 500;
-  color: var(--ink);
-  letter-spacing: -1px;
-  line-height: 1;
-}
-.stat-label {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 9px;
-  letter-spacing: 0.15em;
-  text-transform: uppercase;
-  color: var(--ink-light);
-  margin-top: 5px;
-}
-.stat-delta {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 9.5px;
-  color: var(--sage);
-  margin-top: 3px;
-}
-
-/* ─── ABSTRACT ILLUSTRATION ─── */
-.lp-illustration {
-  position: absolute;
-  bottom: 80px; right: -20px;
-  z-index: 1;
-  opacity: 0.22;
-  pointer-events: none;
-}
-
-/* ─── RIGHT PANEL ─── */
-.rp {
-  flex: 1;
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 40px 48px;
-  background: var(--white);
-  overflow-y: auto;
-}
-
-/* thin vertical separator */
-.rp::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 0;
-  width: 1px; height: 100%;
-  background: var(--border-soft);
-}
-
-/* ─── AUTH CARD ─── */
-.auth-card {
-  width: 100%;
-  max-width: 380px;
-  animation: cardRise 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-
-@keyframes cardRise {
-  from { opacity: 0; transform: translateY(18px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
-
-.auth-header {
-  margin-bottom: 28px;
-}
-.auth-title {
-  font-family: 'Cormorant Garamond', serif;
-  font-size: 38px;
-  font-weight: 400;
-  letter-spacing: -1.2px;
-  color: var(--ink);
-  line-height: 1.1;
-}
-.auth-title em {
-  font-style: italic;
-  color: var(--terra);
-}
-.auth-sub {
+.t-body-m {
+  font-family: var(--font-body);
   font-size: 14px;
-  color: var(--ink-light);
-  margin-top: 7px;
+  font-weight: 400;
+  line-height: 1.65;
+  color: var(--ink-mid);
+}
+.t-body-s {
+  font-family: var(--font-body);
+  font-size: 13px;
+  font-weight: 400;
   line-height: 1.6;
+  color: var(--ink-light);
 }
-
-/* ─── TAB SWITCHER ─── */
-.tabs {
-  display: flex;
-  position: relative;
-  border-bottom: 1.5px solid var(--border);
-  margin-bottom: 26px;
-  gap: 0;
+.t-label-xl {
+  font-family: var(--font-body);
+  font-size: 14.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: var(--ink);
 }
-.tab-btn {
-  flex: 1;
-  padding: 10px 0 12px;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: 'Figtree', sans-serif;
+.t-label-l {
+  font-family: var(--font-body);
   font-size: 13.5px;
   font-weight: 500;
-  color: var(--ink-light);
-  transition: color 0.2s;
-  letter-spacing: 0.01em;
+  color: var(--ink);
 }
-.tab-btn.active { color: var(--ink); }
-.tab-indicator {
-  position: absolute;
-  bottom: -1.5px;
-  height: 2px;
-  background: var(--terra);
-  border-radius: 1px;
-  transition: left 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), width 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-/* ─── FORM ─── */
-.field-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-  margin-bottom: 6px;
-}
-
-.field { display: flex; flex-direction: column; gap: 6px; }
-
-.field-label {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 9.5px;
+.t-label-m {
+  font-family: var(--font-body);
+  font-size: 12.5px;
   font-weight: 500;
+  color: var(--ink-mid);
+}
+.t-mono-l {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--terra);
+}
+.t-mono-m {
+  font-family: var(--font-mono);
+  font-size: 9px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-light);
 }
-
-.field-box {
-  position: relative;
-  display: flex;
-  align-items: center;
-  border: 1.5px solid var(--border);
-  border-radius: 10px;
-  background: var(--white);
-  transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
-}
-.field-box:focus-within {
-  border-color: var(--terra);
-  box-shadow: 0 0 0 4px var(--focus-ring);
-  background: rgba(194,85,57,0.015);
-}
-
-.field-ico {
-  position: absolute;
-  left: 13px;
+.t-mono-s {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
   color: var(--ink-light);
-  display: flex;
-  transition: color 0.2s;
-  pointer-events: none;
 }
-.field-box:focus-within .field-ico { color: var(--terra); }
 
-.field-input {
-  width: 100%;
-  background: transparent;
-  border: none;
-  outline: none;
-  padding: 13px 14px 13px 40px;
-  font-family: 'Figtree', sans-serif;
-  font-size: 14px;
-  color: var(--ink);
-  letter-spacing: 0.01em;
-}
-.field-input::placeholder { color: #C4B9B0; }
-
-.field-right {
-  position: absolute;
-  right: 12px;
-  display: flex;
-}
-.eye-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
+/* ════════════════════════════════════════════
+   SPACING
+════════════════════════════════════════════ */
+.spacing-table { width: 100%; border-collapse: collapse; }
+.spacing-table th {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
   color: var(--ink-light);
-  display: flex;
-  padding: 3px;
-  border-radius: 4px;
-  transition: color 0.15s;
+  padding: 10px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--border);
+  background: var(--parchment-hi);
 }
-.eye-btn:hover { color: var(--ink); }
-
-/* ─── FORGOT ─── */
-.forgot-row {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: -3px;
+.spacing-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: middle;
 }
-.forgot-btn {
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-family: 'Figtree', sans-serif;
+.spacing-table tr:last-child td { border-bottom: none; }
+.spacing-table tr:hover td { background: var(--parchment-hi); }
+.spacing-token {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--terra);
+}
+.spacing-val {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--ink-mid);
+}
+.spacing-bar-wrap { display: flex; align-items: center; }
+.spacing-bar {
+  height: 12px;
+  background: var(--terra);
+  opacity: 0.25;
+  border-radius: 2px;
+}
+.spacing-use {
   font-size: 12.5px;
   color: var(--ink-light);
-  transition: color 0.2s;
 }
-.forgot-btn:hover { color: var(--terra); }
 
-/* ─── ERROR ─── */
-.error-box {
+/* ════════════════════════════════════════════
+   RADIUS
+════════════════════════════════════════════ */
+.radius-row {
   display: flex;
-  align-items: flex-start;
-  gap: 9px;
-  padding: 12px 14px;
-  border-radius: 10px;
-  margin-bottom: 16px;
-  background: rgba(194,85,57,0.07);
-  border: 1px solid rgba(194,85,57,0.2);
-  font-size: 13.5px;
-  color: #A83E26;
-  line-height: 1.45;
-  animation: shakeIn 0.35s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+  gap: 16px;
+  flex-wrap: wrap;
 }
-.error-box svg { flex-shrink: 0; margin-top: 1px; color: var(--terra); }
-
-@keyframes shakeIn {
-  0%  { transform: translateX(-6px); opacity: 0; }
-  40% { transform: translateX(5px); }
-  70% { transform: translateX(-3px); }
-  100%{ transform: translateX(0); opacity: 1; }
+.radius-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+.radius-box {
+  width: 72px;
+  height: 72px;
+  background: var(--parchment);
+  border: 2px solid var(--border);
+}
+.radius-label {
+  text-align: center;
+}
+.radius-name {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.radius-tok {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  color: var(--terra);
+  display: block;
+  margin-top: 2px;
+}
+.radius-px {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--ink-light);
+  display: block;
 }
 
-/* ─── SUBMIT BUTTON ─── */
-.submit-btn {
-  width: 100%;
-  padding: 14.5px 20px;
-  margin-top: 18px;
+/* ════════════════════════════════════════════
+   SHADOWS
+════════════════════════════════════════════ */
+.shadow-row { display: flex; gap: 20px; flex-wrap: wrap; }
+.shadow-item { display: flex; flex-direction: column; gap: 12px; align-items: center; }
+.shadow-block {
+  width: 110px;
+  height: 64px;
+  background: var(--white);
+  border-radius: var(--radius-xl);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.shadow-info { text-align: center; }
+.shadow-name { font-size: 12.5px; font-weight: 500; color: var(--ink); }
+.shadow-tok { font-family: var(--font-mono); font-size: 8.5px; color: var(--terra); display: block; margin-top: 2px; }
+.shadow-val { font-family: var(--font-mono); font-size: 8px; color: var(--ink-light); display: block; max-width: 110px; word-break: break-all; line-height: 1.5; margin-top: 3px; }
+
+/* ════════════════════════════════════════════
+   COMPONENTS
+════════════════════════════════════════════ */
+.comp-canvas {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 32px;
+  margin-bottom: 14px;
+}
+.comp-canvas.parchment-bg { background: var(--parchment); }
+
+.comp-label {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.comp-label-tag {
+  background: var(--parchment);
+  border: 1px solid var(--border);
+  padding: 3px 8px;
+  border-radius: var(--radius-full);
+  font-size: 8px;
+  color: var(--ink-mid);
+}
+
+/* — Buttons — */
+.btn-row { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+/* Primary */
+.btn-primary {
+  padding: 13px 22px;
   border: none;
-  border-radius: 10px;
+  border-radius: var(--radius-lg);
   cursor: pointer;
-  font-family: 'Figtree', sans-serif;
+  font-family: var(--font-body);
   font-size: 14px;
   font-weight: 600;
   color: var(--white);
   background: var(--ink);
   display: flex;
   align-items: center;
-  justify-content: center;
   gap: 8px;
   letter-spacing: 0.01em;
-  transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
-  box-shadow: 0 2px 8px rgba(28,21,16,0.2);
+  transition: background var(--dur-base), transform var(--dur-fast), box-shadow var(--dur-base);
+  box-shadow: var(--shadow-md);
   position: relative;
   overflow: hidden;
 }
-.submit-btn::before {
+.btn-primary::before {
   content: '';
   position: absolute;
   inset: 0;
   background: var(--terra);
   transform: translateX(-101%);
-  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--dur-slow) var(--ease-enter);
 }
-.submit-btn:hover::before { transform: translateX(0); }
-.submit-btn:hover {
-  transform: translateY(-1px);
-  box-shadow: 0 6px 20px rgba(194,85,57,0.3);
-}
-.submit-btn:active {
-  transform: translateY(0);
-  box-shadow: 0 2px 8px rgba(194,85,57,0.2);
-}
-.submit-btn:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-  transform: none !important;
-}
-.submit-btn-inner {
-  position: relative;
-  z-index: 1;
+.btn-primary span { position: relative; z-index: 1; display: flex; align-items: center; gap: 8px; }
+.btn-primary:hover { transform: translateY(-1px); box-shadow: var(--shadow-lg); }
+.btn-primary:hover::before { transform: translateX(0); }
+.btn-primary:active { transform: translateY(0); }
+
+/* Secondary */
+.btn-secondary {
+  padding: 12px 20px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink-mid);
+  background: var(--white);
   display: flex;
   align-items: center;
   gap: 8px;
+  transition: border-color var(--dur-base), color var(--dur-base), background var(--dur-base), transform var(--dur-fast);
 }
-.submit-btn svg { transition: transform 0.2s; }
-.submit-btn:hover svg:last-child { transform: translateX(3px); }
+.btn-secondary:hover {
+  border-color: var(--ink);
+  color: var(--ink);
+  background: var(--parchment);
+  transform: translateY(-1px);
+}
+.btn-secondary:active { transform: translateY(0); }
 
+/* Ghost */
+.btn-ghost {
+  padding: 12px 18px;
+  border: none;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--terra);
+  background: transparent;
+  display: flex; align-items: center; gap: 6px;
+  transition: background var(--dur-fast);
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 2px;
+  transition: text-decoration-color var(--dur-fast);
+}
+.btn-ghost:hover { text-decoration-color: var(--terra); }
+
+/* Danger */
+.btn-danger {
+  padding: 12px 20px;
+  border: 1.5px solid rgba(194,85,57,0.3);
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--terra);
+  background: var(--terra-dim);
+  display: flex; align-items: center; gap: 7px;
+  transition: background var(--dur-base), border-color var(--dur-base);
+}
+.btn-danger:hover { background: rgba(194,85,57,0.14); border-color: var(--terra); }
+
+/* Loading */
+.btn-loading {
+  padding: 13px 22px;
+  border: none;
+  border-radius: var(--radius-lg);
+  cursor: not-allowed;
+  font-family: var(--font-body);
+  font-size: 14px;
+  font-weight: 600;
+  color: rgba(255,255,255,0.7);
+  background: var(--ink);
+  display: flex; align-items: center; gap: 8px;
+  opacity: 0.6;
+}
 @keyframes spin { to { transform: rotate(360deg); } }
-.spin { animation: spin 0.75s linear infinite; }
+.spin-icon { animation: spin 0.75s linear infinite; }
 
-/* ─── DIVIDER ─── */
-.divider {
+/* Small */
+.btn-sm {
+  padding: 8px 14px;
+  font-size: 12.5px;
+  font-weight: 500;
+  font-family: var(--font-body);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--white);
+  cursor: pointer;
+  color: var(--ink-mid);
+  transition: border-color var(--dur-fast), color var(--dur-fast), background var(--dur-fast);
+}
+.btn-sm:hover { border-color: var(--ink); color: var(--ink); background: var(--parchment-hi); }
+
+/* — Inputs — */
+.field { display: flex; flex-direction: column; gap: 6px; max-width: 360px; }
+.field-label {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+}
+.field-box {
+  position: relative;
   display: flex;
   align-items: center;
-  gap: 14px;
-  margin: 22px 0;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--white);
+  transition: border-color var(--dur-base), box-shadow var(--dur-base), background var(--dur-base);
 }
-.divider::before, .divider::after {
-  content: '';
+.field-box:focus-within {
+  border-color: var(--terra);
+  box-shadow: var(--shadow-focus);
+  background: rgba(194,85,57,0.012);
+}
+.field-box.error {
+  border-color: var(--terra);
+  box-shadow: 0 0 0 3px var(--terra-dim);
+  background: rgba(194,85,57,0.025);
+}
+.field-ico {
+  position: absolute; left: 13px;
+  color: var(--ink-light);
+  display: flex;
+  pointer-events: none;
+  transition: color var(--dur-base);
+}
+.field-box:focus-within .field-ico { color: var(--terra); }
+.field-input {
+  width: 100%;
+  background: transparent;
+  border: none; outline: none;
+  padding: 13px 14px 13px 40px;
+  font-family: var(--font-body);
+  font-size: 14px;
+  color: var(--ink);
+}
+.field-input::placeholder { color: var(--ink-ghost); }
+.field-input.no-icon { padding-left: 14px; }
+.field-hint { font-size: 12px; color: var(--ink-light); margin-top: 2px; }
+.field-hint.err { color: var(--terra); }
+
+.field-stack-demo { display: flex; flex-direction: column; gap: 16px; }
+
+/* — Tabs — */
+.tabs-wrap {
+  border-bottom: 1.5px solid var(--border);
+  display: flex;
+  position: relative;
+  width: 320px;
+}
+.tab-item {
+  flex: 1; padding: 10px 0 12px;
+  background: none; border: none; cursor: pointer;
+  font-family: var(--font-body);
+  font-size: 13.5px; font-weight: 500;
+  color: var(--ink-light);
+  transition: color var(--dur-base);
+}
+.tab-item.active { color: var(--ink); }
+.tab-indicator-bar {
+  position: absolute;
+  bottom: -1.5px;
+  height: 2px;
+  background: var(--terra);
+  border-radius: 1px;
+  transition: left 0.3s var(--ease-spring), width 0.3s var(--ease-spring);
+}
+
+/* — Badges / Pills — */
+.badge-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.badge {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 4px 11px;
+  border-radius: var(--radius-full);
+  font-family: var(--font-body);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+}
+.badge-neutral { background: var(--parchment); border: 1px solid var(--border); color: var(--ink-mid); }
+.badge-terra   { background: var(--terra-dim); border: 1px solid rgba(194,85,57,0.2); color: var(--terra-dark); }
+.badge-sage    { background: var(--sage-dim); border: 1px solid rgba(77,122,96,0.2); color: var(--sage); }
+.badge-ink     { background: var(--ink); border: 1px solid var(--ink); color: var(--white); }
+.badge-dot { width: 5px; height: 5px; border-radius: 50%; background: currentColor; opacity: 0.7; }
+
+/* — Feature Pill — */
+.feature-pill {
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 7px 15px;
+  border-radius: var(--radius-full);
+  border: 1px solid var(--border);
+  background: var(--parchment-hi);
+  font-family: var(--font-body);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-mid);
+  cursor: default;
+  transition: border-color var(--dur-base), color var(--dur-base);
+}
+.feature-pill:hover { border-color: var(--terra); color: var(--terra); }
+.fp-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--terra); opacity: 0.7; flex-shrink: 0; }
+
+/* — Stats — */
+.stats-demo { display: flex; gap: 0; }
+.stat-demo-item {
   flex: 1;
-  height: 1px;
-  background: var(--border-soft);
+  padding-right: 22px;
+  border-right: 1px solid var(--border);
+  margin-right: 22px;
 }
-.divider span {
-  font-family: 'JetBrains Mono', monospace;
-  font-size: 9.5px;
+.stat-demo-item:last-child { border-right: none; margin-right: 0; padding-right: 0; }
+.stat-demo-val {
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 500;
+  color: var(--ink);
+  letter-spacing: -1px;
+  line-height: 1;
+}
+.stat-demo-lbl {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+  margin-top: 4px;
+}
+.stat-demo-delta {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--sage);
+  margin-top: 3px;
+}
+
+/* — Error Box — */
+.error-demo {
+  display: flex; align-items: flex-start; gap: 9px;
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  background: var(--terra-dim);
+  border: 1px solid rgba(194,85,57,0.2);
+  font-size: 13.5px;
+  color: var(--terra-dark);
+  line-height: 1.45;
+}
+.error-demo svg { flex-shrink: 0; margin-top: 1px; }
+
+/* — Divider — */
+.divider-demo {
+  display: flex; align-items: center; gap: 13px;
+}
+.divider-demo::before, .divider-demo::after {
+  content: ''; flex: 1; height: 1px; background: var(--border-soft);
+}
+.divider-demo span {
+  font-family: var(--font-mono);
+  font-size: 9px;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-light);
   white-space: nowrap;
 }
 
-/* ─── OAUTH ─── */
-.oauth-row { display: flex; gap: 10px; }
-.oauth-btn {
+/* — Card — */
+.card-demo {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 22px 24px;
+  transition: border-color var(--dur-base), transform var(--dur-base), box-shadow var(--dur-base);
+  cursor: default;
+}
+.card-demo:hover {
+  border-color: var(--terra);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+/* — Navigation list component — */
+.nav-demo { display: flex; flex-direction: column; gap: 2px; background: var(--ink); border-radius: var(--radius-xl); padding: 12px 0; max-width: 200px; }
+.nav-demo-item {
+  display: flex; align-items: center; gap: 9px;
+  padding: 8px 20px;
+  font-size: 13px; font-weight: 400;
+  color: rgba(244,239,230,0.45);
+  border-left: 2px solid transparent;
+  transition: color var(--dur-fast), background var(--dur-fast);
+  cursor: pointer;
+}
+.nav-demo-item:hover { color: rgba(244,239,230,0.85); background: rgba(255,255,255,0.04); }
+.nav-demo-item.active { color: var(--parchment); border-left-color: var(--terra); background: rgba(194,85,57,0.1); }
+.nav-demo-dot { width: 4px; height: 4px; border-radius: 50%; background: currentColor; opacity: 0.6; flex-shrink: 0; }
+
+/* ════════════════════════════════════════════
+   MOTION
+════════════════════════════════════════════ */
+.motion-row { display: flex; gap: 14px; flex-wrap: wrap; }
+.motion-card {
+  flex: 1; min-width: 160px;
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.motion-card-label {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+}
+.motion-card-name { font-size: 14px; font-weight: 600; color: var(--ink); }
+.motion-card-val {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--terra);
+  line-height: 1.6;
+}
+.motion-card-use { font-size: 12.5px; color: var(--ink-light); line-height: 1.55; }
+
+.dur-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+.dur-chip {
+  background: var(--white);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  padding: 14px 18px;
+  display: flex; flex-direction: column; gap: 4px;
+  min-width: 100px;
+}
+.dur-val { font-family: var(--font-display); font-size: 24px; font-weight: 400; color: var(--ink); letter-spacing: -0.5px; }
+.dur-tok { font-family: var(--font-mono); font-size: 8.5px; color: var(--terra); letter-spacing: 0.04em; }
+.dur-use { font-size: 11.5px; color: var(--ink-light); margin-top: 2px; }
+
+/* Stagger demo */
+.stagger-demo { display: flex; flex-direction: column; gap: 6px; }
+.stagger-bar {
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--terra);
+  opacity: 0;
+  transform: translateX(-16px);
+}
+.playing .stagger-bar:nth-child(1) { animation: staggerAnim 0.6s 0ms var(--ease-enter) forwards; }
+.playing .stagger-bar:nth-child(2) { animation: staggerAnim 0.6s 80ms var(--ease-enter) forwards; }
+.playing .stagger-bar:nth-child(3) { animation: staggerAnim 0.6s 160ms var(--ease-enter) forwards; }
+.playing .stagger-bar:nth-child(4) { animation: staggerAnim 0.6s 240ms var(--ease-enter) forwards; }
+.playing .stagger-bar:nth-child(5) { animation: staggerAnim 0.6s 320ms var(--ease-enter) forwards; }
+@keyframes staggerAnim {
+  to { opacity: 1; transform: translateX(0); }
+}
+
+/* ════════════════════════════════════════════
+   TOKENS TABLE
+════════════════════════════════════════════ */
+.token-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.token-table th {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+  text-align: left;
+  padding: 10px 14px;
+  border-bottom: 1.5px solid var(--border);
+  background: var(--parchment-hi);
+}
+.token-table td {
+  padding: 11px 14px;
+  border-bottom: 1px solid var(--border-soft);
+  vertical-align: middle;
+}
+.token-table tr:hover td { background: var(--parchment-hi); }
+.tok-name { font-family: var(--font-mono); font-size: 11px; color: var(--terra); }
+.tok-val { font-family: var(--font-mono); font-size: 11px; color: var(--ink-mid); }
+.tok-swatch {
+  display: inline-block;
+  width: 14px; height: 14px;
+  border-radius: 3px;
+  border: 1px solid rgba(0,0,0,0.1);
+  vertical-align: middle;
+  margin-right: 7px;
+}
+.tok-desc { color: var(--ink-light); font-size: 12.5px; }
+
+/* ════════════════════════════════════════════
+   LAYOUT DIAGRAM
+════════════════════════════════════════════ */
+.layout-diagram {
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  height: 280px;
+  display: flex;
+}
+.layout-left {
+  flex: 0 0 52%;
+  background: var(--parchment);
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+.layout-right {
   flex: 1;
+  background: var(--white);
+  padding: 20px 24px;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  padding: 11.5px 14px;
-  border-radius: 10px;
+  border-left: 1px solid var(--border-soft);
+}
+.layout-zone-label {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--ink-light);
+  margin-bottom: 8px;
+}
+.layout-zone-pct {
+  font-family: var(--font-display);
+  font-size: 32px;
+  font-weight: 300;
+  color: var(--ink);
+  letter-spacing: -1px;
+  opacity: 0.3;
+  margin-top: auto;
+}
+.layout-zone-features {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+.layout-zone-feat {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 11px;
+  color: var(--ink-mid);
+}
+.lzf-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--terra); flex-shrink: 0; opacity: 0.7; }
+.layout-form-mock {
+  width: 140px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+.mock-field {
+  height: 32px;
+  border-radius: 7px;
   border: 1.5px solid var(--border);
   background: var(--white);
-  cursor: pointer;
-  font-family: 'Figtree', sans-serif;
-  font-size: 13.5px;
+}
+.mock-btn {
+  height: 36px;
+  border-radius: 7px;
+  background: var(--ink);
+}
+
+/* ════════════════════════════════════════════
+   CSS VARS BLOCK
+════════════════════════════════════════════ */
+.code-block {
+  background: var(--ink);
+  border-radius: var(--radius-xl);
+  padding: 24px 26px;
+  overflow-x: auto;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  line-height: 1.85;
+  color: rgba(244,239,230,0.55);
+}
+.code-comment { color: rgba(244,239,230,0.25); }
+.code-var { color: var(--parchment); }
+.code-val { color: var(--terra); opacity: 0.9; }
+
+/* ════════════════════════════════════════════
+   UTILITIES
+════════════════════════════════════════════ */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.three-col { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.border-wrap {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+.play-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px;
+  background: var(--parchment);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-full);
+  font-family: var(--font-body);
+  font-size: 12px;
   font-weight: 500;
   color: var(--ink-mid);
-  transition: border-color 0.2s, background 0.2s, color 0.2s, transform 0.15s;
-}
-.oauth-btn:hover {
-  border-color: var(--ink);
-  background: var(--parchment);
-  color: var(--ink);
-  transform: translateY(-1px);
-}
-
-/* ─── SWITCH ─── */
-.switch-line {
-  margin-top: 22px;
-  text-align: center;
-  font-size: 13.5px;
-  color: var(--ink-light);
-}
-.switch-link {
-  background: none;
-  border: none;
   cursor: pointer;
-  font-family: 'Figtree', sans-serif;
-  font-size: 13.5px;
-  font-weight: 600;
-  color: var(--terra);
-  padding: 0;
-  transition: opacity 0.15s;
-  text-decoration: underline;
-  text-decoration-color: transparent;
-  text-underline-offset: 2px;
-  transition: text-decoration-color 0.2s;
+  transition: background var(--dur-fast), border-color var(--dur-fast), color var(--dur-fast);
+  margin-top: 16px;
 }
-.switch-link:hover { text-decoration-color: var(--terra); }
+.play-btn:hover { background: var(--parchment-lo); border-color: var(--ink); color: var(--ink); }
 
-/* ─── FORM PANEL TRANSITION ─── */
-.form-panel {
-  animation: panelFade 0.22s ease both;
+@media (max-width: 900px) {
+  .ds-layout { grid-template-columns: 1fr; }
+  .sidebar { display: none; }
+  .main { padding: 32px 24px 80px; }
+  .two-col, .three-col { grid-template-columns: 1fr; }
 }
-@keyframes panelFade {
-  from { opacity: 0; transform: translateY(6px); }
-  to   { opacity: 1; transform: translateY(0); }
-}
+</style>
+</head>
+<body>
 
-/* ─── LEFT PANEL STAGGER ─── */
-.lp-brand-anim   { animation: lpSlide 0.6s 0.05s cubic-bezier(0.22,1,0.36,1) both; }
-.lp-eyebrow-anim { animation: lpSlide 0.6s 0.15s cubic-bezier(0.22,1,0.36,1) both; }
-.lp-hl-anim      { animation: lpSlide 0.7s 0.22s cubic-bezier(0.22,1,0.36,1) both; }
-.lp-desc-anim    { animation: lpSlide 0.6s 0.3s  cubic-bezier(0.22,1,0.36,1) both; }
-.lp-feat-anim    { animation: lpSlide 0.6s 0.38s cubic-bezier(0.22,1,0.36,1) both; }
-.lp-stats-anim   { animation: lpSlide 0.6s 0.46s cubic-bezier(0.22,1,0.36,1) both; }
+<div class="ds-layout">
 
-@keyframes lpSlide {
-  from { opacity: 0; transform: translateX(-16px); }
-  to   { opacity: 1; transform: translateX(0); }
-}
-
-/* ─── RESPONSIVE ─── */
-@media (max-width: 860px) {
-  .lp { display: none; }
-  .rp::before { display: none; }
-  .rp { padding: 32px 24px; }
-}
-`;
-
-/* ─── ICONS ─────────────────────────────────────────────── */
-function BrandIcon() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 18 18" fill="none">
-      <rect x="1" y="9" width="3.5" height="8" rx="1" fill="currentColor" opacity="0.5"/>
-      <rect x="6" y="5" width="3.5" height="12" rx="1" fill="currentColor" opacity="0.75"/>
-      <rect x="11" y="1" width="3.5" height="16" rx="1" fill="currentColor"/>
-      <path d="M2.75 8.5C5 5.5 7.75 4 9 4.5C10.5 5 13 2 14.5 1.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" opacity="0.9"/>
-    </svg>
-  );
-}
-
-function GoogleIcon() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="none">
-      <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-      <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-      <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
-      <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-    </svg>
-  );
-}
-
-function GitHubIcon() {
-  return (
-    <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-      <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z"/>
-    </svg>
-  );
-}
-
-/* ─── ABSTRACT DATA ILLUSTRATION ────────────────────────── */
-function DataIllustration() {
-  return (
-    <svg
-      className="lp-illustration"
-      width="340" height="280"
-      viewBox="0 0 340 280"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-    >
-      {/* Grid dots */}
-      {Array.from({ length: 8 }, (_, row) =>
-        Array.from({ length: 10 }, (_, col) => (
-          <circle
-            key={`${row}-${col}`}
-            cx={col * 34 + 10}
-            cy={row * 34 + 10}
-            r={row * col % 3 === 0 ? 3 : 1.5}
-            fill="#1C1510"
-          />
-        ))
-      )}
-      {/* Trend curves */}
-      <path
-        d="M10 230 C60 200 100 160 140 140 C180 120 220 90 280 60"
-        stroke="#C25539" strokeWidth="2.5" strokeLinecap="round"
-        fill="none" opacity="0.9"
-      />
-      <path
-        d="M10 260 C70 240 120 210 170 190 C220 168 260 140 310 110"
-        stroke="#1C1510" strokeWidth="1.5" strokeLinecap="round"
-        fill="none" opacity="0.5" strokeDasharray="6 4"
-      />
-      {/* Data point highlights */}
-      <circle cx="140" cy="140" r="6" fill="#C25539" opacity="0.9"/>
-      <circle cx="210" cy="100" r="4" fill="#C25539" opacity="0.6"/>
-      <circle cx="280" cy="60"  r="5" fill="#C25539" opacity="0.8"/>
-      {/* Vertical reference lines */}
-      <line x1="140" y1="140" x2="140" y2="272" stroke="#C25539" strokeWidth="1" opacity="0.3" strokeDasharray="3 3"/>
-      <line x1="280" y1="60"  x2="280" y2="272" stroke="#C25539" strokeWidth="1" opacity="0.2" strokeDasharray="3 3"/>
-    </svg>
-  );
-}
-
-/* ─── FIELD COMPONENT ─────────────────────────────────────── */
-function Field({ id, label, type, placeholder, icon, value, onChange, rightSlot, autoComplete }) {
-  return (
-    <div className="field">
-      <label htmlFor={id} className="field-label">{label}</label>
-      <div className="field-box">
-        <span className="field-ico">{icon}</span>
-        <input
-          id={id} type={type}
-          placeholder={placeholder}
-          autoComplete={autoComplete}
-          value={value}
-          onChange={e => onChange(e.target.value)}
-          className="field-input"
-        />
-        {rightSlot && <span className="field-right">{rightSlot}</span>}
+  <!-- ═══ SIDEBAR ═══ -->
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <div class="sidebar-mark">
+        <svg width="16" height="16" viewBox="0 0 18 18" fill="none">
+          <rect x="1" y="9" width="3.5" height="8" rx="1" fill="white" opacity="0.5"/>
+          <rect x="6" y="5" width="3.5" height="12" rx="1" fill="white" opacity="0.8"/>
+          <rect x="11" y="1" width="3.5" height="16" rx="1" fill="white"/>
+        </svg>
+      </div>
+      <div>
+        <div class="sidebar-name">DataLens</div>
+        <div class="sidebar-ver">Design System v1.0</div>
       </div>
     </div>
-  );
-}
 
-/* ─── MAIN ───────────────────────────────────────────────── */
-export default function AuthPage() {
-  const [mode, setMode]       = useState("login");
-  const [showPw, setShowPw]   = useState(false);
-  const [showCf, setShowCf]   = useState(false);
-  const [name, setName]       = useState("");
-  const [email, setEmail]     = useState("");
-  const [pw, setPw]           = useState("");
-  const [cf, setCf]           = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError]     = useState("");
+    <div class="nav-section-label">Foundations</div>
+    <a href="#principles" class="nav-link active"><span class="nav-dot"></span>Principles</a>
+    <a href="#color" class="nav-link"><span class="nav-dot"></span>Color</a>
+    <a href="#typography" class="nav-link"><span class="nav-dot"></span>Typography</a>
+    <a href="#spacing" class="nav-link"><span class="nav-dot"></span>Spacing</a>
+    <a href="#radius" class="nav-link"><span class="nav-dot"></span>Radius &amp; Shadow</a>
+    <a href="#motion" class="nav-link"><span class="nav-dot"></span>Motion</a>
 
-  const tabsRef = useRef(null);
-  const [indicator, setIndicator] = useState({ left: 0, width: 0 });
+    <div class="nav-section-label">Components</div>
+    <a href="#buttons" class="nav-link"><span class="nav-dot"></span>Buttons</a>
+    <a href="#inputs" class="nav-link"><span class="nav-dot"></span>Inputs</a>
+    <a href="#tabs" class="nav-link"><span class="nav-dot"></span>Tabs</a>
+    <a href="#badges" class="nav-link"><span class="nav-dot"></span>Badges &amp; Pills</a>
+    <a href="#feedback" class="nav-link"><span class="nav-dot"></span>Feedback</a>
+    <a href="#stats" class="nav-link"><span class="nav-dot"></span>Stats</a>
+    <a href="#navigation" class="nav-link"><span class="nav-dot"></span>Navigation</a>
 
-  // Tab indicator positioning
-  useEffect(() => {
-    if (!tabsRef.current) return;
-    const btns = tabsRef.current.querySelectorAll(".tab-btn");
-    const idx  = mode === "login" ? 0 : 1;
-    const btn  = btns[idx];
-    if (btn) setIndicator({ left: btn.offsetLeft, width: btn.offsetWidth });
-  }, [mode]);
+    <div class="nav-section-label">Patterns</div>
+    <a href="#layout" class="nav-link"><span class="nav-dot"></span>Page Layout</a>
+    <a href="#tokens" class="nav-link"><span class="nav-dot"></span>Token Reference</a>
+  </aside>
 
-  const switchMode = (next) => { setMode(next); setError(""); };
+  <!-- ═══ MAIN ═══ -->
+  <main class="main">
 
-  const handleSubmit = async () => {
-    setError("");
-    if (mode === "signup" && pw !== cf) {
-      setError("Passwords do not match. Please check and try again.");
-      return;
-    }
-    setLoading(true);
-    try {
-      /* ── Replace with real API calls ────────────────────── */
-      await new Promise(r => setTimeout(r, 1300));
-      // const res = await login(email, pw);
-      // saveSession(res.token, res.user);
-      // router.push("/dashboard");
-      /* ──────────────────────────────────────────────────── */
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong. Please try again.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const features = [
-    "Query your data in plain English",
-    "Instant chart & visualization generation",
-    "Multi-format ingest — CSV, JSON, Parquet",
-    "Pyodide-powered in-browser computation",
-  ];
-
-  const stats = [
-    { value: "4.2K", label: "Datasets",  delta: "+18% this mo." },
-    { value: "98K",  label: "Queries",   delta: "+34% this mo." },
-    { value: "99.2", label: "Accuracy",  delta: "Maintained" },
-  ];
-
-  return (
-    <>
-      <style dangerouslySetInnerHTML={{ __html: STYLES }} />
-      <div className="auth-root">
-
-        {/* ════════════════ LEFT PANEL ════════════════ */}
-        <div className="lp">
-          <DataIllustration />
-
-          {/* Brand */}
-          <div className="brand lp-brand-anim">
-            <div className="brand-mark">
-              <BrandIcon />
-            </div>
-            <div>
-              <div className="brand-name">DataLens</div>
-              <div className="brand-sub">Analytics Platform</div>
-            </div>
-          </div>
-
-          {/* Hero */}
-          <div className="lp-hero">
-            <div className="lp-eyebrow lp-eyebrow-anim">
-              <span className="lp-eyebrow-line" />
-              Intelligence-first analytics
-            </div>
-
-            <h1 className="lp-headline lp-hl-anim">
-              Data should<br />
-              speak for<br />
-              <em>itself.</em>
-            </h1>
-
-            <p className="lp-desc lp-desc-anim">
-              Bridge the gap between spreadsheets and code. DataLens translates
-              plain English into insights — no SQL required.
-            </p>
-
-            <div className="feature-list lp-feat-anim">
-              {features.map((f) => (
-                <div key={f} className="feature-item">
-                  <span className="feature-dot" />
-                  {f}
-                </div>
-              ))}
-            </div>
-
-            <div className="lp-rule" />
-          </div>
-
-          {/* Stats row */}
-          <div className="stats-row lp-stats-anim">
-            {stats.map((s) => (
-              <div key={s.label} className="stat-item">
-                <div className="stat-value">{s.value}</div>
-                <div className="stat-label">{s.label}</div>
-                <div className="stat-delta">{s.delta}</div>
-              </div>
-            ))}
-          </div>
+    <!-- Hero -->
+    <div class="ds-hero">
+      <div class="ds-hero-eyebrow">DataLens — Warm Swiss Editorial</div>
+      <h1 class="ds-hero-title">Design<br><em>System.</em></h1>
+      <p class="ds-hero-desc">
+        A comprehensive token and component reference for building DataLens interfaces.
+        Every decision is intentional — warmth over sterility, precision over decoration,
+        editorial character over generic SaaS.
+      </p>
+      <div class="ds-hero-meta">
+        <div class="ds-meta-item">
+          <span class="ds-meta-val">3</span>
+          <span class="ds-meta-lbl">Typefaces</span>
         </div>
-
-        {/* ════════════════ RIGHT PANEL ════════════════ */}
-        <div className="rp">
-          <div className="auth-card">
-
-            {/* Header */}
-            <div className="auth-header">
-              <h2 className="auth-title">
-                {mode === "login"
-                  ? <>Welcome <em>back.</em></>
-                  : <>Get <em>started.</em></>
-                }
-              </h2>
-              <p className="auth-sub">
-                {mode === "login"
-                  ? "Sign in to your workspace and continue where you left off."
-                  : "Create your account and start exploring your data in minutes."}
-              </p>
-            </div>
-
-            {/* Tabs */}
-            <div className="tabs" ref={tabsRef}>
-              <div
-                className="tab-indicator"
-                style={{ left: indicator.left, width: indicator.width }}
-              />
-              <button
-                className={`tab-btn ${mode === "login" ? "active" : ""}`}
-                onClick={() => switchMode("login")}
-              >
-                Sign In
-              </button>
-              <button
-                className={`tab-btn ${mode === "signup" ? "active" : ""}`}
-                onClick={() => switchMode("signup")}
-              >
-                Sign Up
-              </button>
-            </div>
-
-            {/* Form */}
-            <div key={mode} className="form-panel">
-              {error && (
-                <div className="error-box">
-                  <AlertCircle size={14} />
-                  {error}
-                </div>
-              )}
-
-              <div className="field-stack">
-                {mode === "signup" && (
-                  <Field
-                    id="name" label="Full Name" type="text"
-                    placeholder="Jane Smith"
-                    icon={<User size={14} />}
-                    value={name} onChange={setName}
-                    autoComplete="name"
-                  />
-                )}
-                <Field
-                  id="email" label="Email Address" type="email"
-                  placeholder="you@company.com"
-                  icon={<Mail size={14} />}
-                  value={email} onChange={setEmail}
-                  autoComplete="email"
-                />
-                <Field
-                  id="pw" label="Password"
-                  type={showPw ? "text" : "password"}
-                  placeholder="••••••••••••"
-                  icon={<Lock size={14} />}
-                  value={pw} onChange={setPw}
-                  autoComplete={mode === "login" ? "current-password" : "new-password"}
-                  rightSlot={
-                    <button className="eye-btn" type="button" onClick={() => setShowPw(p => !p)}>
-                      {showPw ? <EyeOff size={14} /> : <Eye size={14} />}
-                    </button>
-                  }
-                />
-                {mode === "signup" && (
-                  <Field
-                    id="cf" label="Confirm Password"
-                    type={showCf ? "text" : "password"}
-                    placeholder="••••••••••••"
-                    icon={<Lock size={14} />}
-                    value={cf} onChange={setCf}
-                    autoComplete="new-password"
-                    rightSlot={
-                      <button className="eye-btn" type="button" onClick={() => setShowCf(p => !p)}>
-                        {showCf ? <EyeOff size={14} /> : <Eye size={14} />}
-                      </button>
-                    }
-                  />
-                )}
-                {mode === "login" && (
-                  <div className="forgot-row">
-                    <button className="forgot-btn" type="button">
-                      Forgot password?
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              <button
-                className="submit-btn"
-                type="button"
-                onClick={handleSubmit}
-                disabled={loading}
-              >
-                <span className="submit-btn-inner">
-                  {loading ? (
-                    <><Loader2 size={14} className="spin" />
-                    {mode === "login" ? "Signing in…" : "Creating account…"}</>
-                  ) : (
-                    <>{mode === "login" ? "Sign In to Workspace" : "Create Account"}
-                    <ArrowRight size={14} /></>
-                  )}
-                </span>
-              </button>
-            </div>
-
-            {/* Divider */}
-            <div className="divider">
-              <span>or continue with</span>
-            </div>
-
-            {/* OAuth */}
-            <div className="oauth-row">
-              <button className="oauth-btn" type="button">
-                <GoogleIcon /> Google
-              </button>
-              <button className="oauth-btn" type="button">
-                <GitHubIcon /> GitHub
-              </button>
-            </div>
-
-            {/* Switch */}
-            <p className="switch-line">
-              {mode === "login" ? "Don't have an account? " : "Already have an account? "}
-              <button
-                className="switch-link"
-                type="button"
-                onClick={() => switchMode(mode === "login" ? "signup" : "login")}
-              >
-                {mode === "login" ? "Sign up free" : "Sign in"}
-              </button>
-            </p>
-
-          </div>
+        <div class="ds-meta-item">
+          <span class="ds-meta-val">14</span>
+          <span class="ds-meta-lbl">Color Tokens</span>
         </div>
-
+        <div class="ds-meta-item">
+          <span class="ds-meta-val">10</span>
+          <span class="ds-meta-lbl">Spacing Steps</span>
+        </div>
+        <div class="ds-meta-item">
+          <span class="ds-meta-val">4</span>
+          <span class="ds-meta-lbl">Easing Curves</span>
+        </div>
       </div>
-    </>
-  );
+    </div>
+
+    <!-- ─────────── PRINCIPLES ─────────── -->
+    <section class="section" id="principles">
+      <div class="section-label">01 — Foundations</div>
+      <h2 class="section-title">Design <em>Principles</em></h2>
+      <p class="section-desc">Four commitments that govern every interface decision. When in doubt, return to these.</p>
+
+      <div class="principles-grid">
+        <div class="principle-card">
+          <div class="principle-num">01</div>
+          <div class="principle-title">Warmth over sterility</div>
+          <p class="principle-desc">Parchment tones, warm ink, and earthy terracotta replace cold blues and clinical whites. Interfaces should feel like well-designed print matter — considered and human.</p>
+        </div>
+        <div class="principle-card">
+          <div class="principle-num">02</div>
+          <div class="principle-title">Typography does the work</div>
+          <p class="principle-desc">Cormorant Garamond headlines carry emotional weight so decorative elements don't have to. Let size, weight, and italic style create hierarchy before reaching for color or illustration.</p>
+        </div>
+        <div class="principle-card">
+          <div class="principle-num">03</div>
+          <div class="principle-title">One accent, used sparingly</div>
+          <p class="principle-desc">Terracotta (#C25539) is the sole accent. It appears on active states, links, indicators, and primary CTAs. Diluting it with secondary accent colors weakens every individual use.</p>
+        </div>
+        <div class="principle-card">
+          <div class="principle-num">04</div>
+          <div class="principle-title">Motion that earns its place</div>
+          <p class="principle-desc">Animations exist to communicate state changes and guide attention — not to entertain. Enter animations use a spring easing; exits are quick and linear. No looping or ambient motion.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── COLOR ─────────── -->
+    <section class="section" id="color">
+      <div class="section-label">02 — Foundations</div>
+      <h2 class="section-title">Color <em>System</em></h2>
+      <p class="section-desc">Thirteen tokens, two neutral ramps, one accent, one semantic success. Every color has a defined role — reassigning them dilutes meaning.</p>
+
+      <div class="color-group">
+        <div class="color-group-label">Neutral — Warm Parchment</div>
+        <div class="color-row">
+          <div class="color-chip" style="background:#FAF7F2">
+            <div class="color-chip-info"><div class="color-chip-hex">#FAF7F2</div></div>
+          </div>
+          <div class="color-chip" style="background:#F4EFE6">
+            <div class="color-chip-info"><div class="color-chip-hex">#F4EFE6</div></div>
+          </div>
+          <div class="color-chip" style="background:#EDE7DC">
+            <div class="color-chip-info"><div class="color-chip-hex">#EDE7DC</div></div>
+          </div>
+          <div class="color-chip" style="background:#DDD5C9">
+            <div class="color-chip-info"><div class="color-chip-hex">#DDD5C9</div></div>
+          </div>
+          <div class="color-chip" style="background:#C4B9B0">
+            <div class="color-chip-info"><div class="color-chip-hex">#C4B9B0</div></div>
+          </div>
+          <div class="color-chip" style="background:#8A7D74">
+            <div class="color-chip-info"><div class="color-chip-hex">#8A7D74</div></div>
+          </div>
+          <div class="color-chip" style="background:#4A3D35">
+            <div class="color-chip-info"><div class="color-chip-hex"><span style="color:#eee">#4A3D35</span></div></div>
+          </div>
+          <div class="color-chip" style="background:#1C1510">
+            <div class="color-chip-info"><div class="color-chip-hex"><span style="color:#eee">#1C1510</span></div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="color-swatch-grid">
+        <div class="color-swatch">
+          <div class="color-swatch-block" style="background:#FAF7F2"></div>
+          <div class="color-swatch-body">
+            <div class="color-swatch-name">Parchment Hi</div>
+            <div class="color-swatch-var">--parchment-hi</div>
+            <div class="color-swatch-hex">#FAF7F2</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-swatch-block" style="background:#F4EFE6"></div>
+          <div class="color-swatch-body">
+            <div class="color-swatch-name">Parchment</div>
+            <div class="color-swatch-var">--parchment</div>
+            <div class="color-swatch-hex">#F4EFE6</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-swatch-block" style="background:#EDE7DC"></div>
+          <div class="color-swatch-body">
+            <div class="color-swatch-name">Parchment Lo</div>
+            <div class="color-swatch-var">--parchment-lo</div>
+            <div class="color-swatch-hex">#EDE7DC</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-swatch-block" style="background:#C25539"></div>
+          <div class="color-swatch-body">
+            <div class="color-swatch-name">Terracotta</div>
+            <div class="color-swatch-var">--terra</div>
+            <div class="color-swatch-hex">#C25539</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-swatch-block" style="background:#9E3D26"></div>
+          <div class="color-swatch-body">
+            <div class="color-swatch-name">Terra Dark</div>
+            <div class="color-swatch-var">--terra-dark</div>
+            <div class="color-swatch-hex">#9E3D26</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-swatch-block" style="background:#4D7A60"></div>
+          <div class="color-swatch-body">
+            <div class="color-swatch-name">Sage</div>
+            <div class="color-swatch-var">--sage</div>
+            <div class="color-swatch-hex">#4D7A60</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-swatch-block" style="background:#1C1510"></div>
+          <div class="color-swatch-body">
+            <div class="color-swatch-name">Ink</div>
+            <div class="color-swatch-var">--ink</div>
+            <div class="color-swatch-hex">#1C1510</div>
+          </div>
+        </div>
+        <div class="color-swatch">
+          <div class="color-swatch-block" style="background:#FFFFFF; border: 1px solid #EDE7DC"></div>
+          <div class="color-swatch-body">
+            <div class="color-swatch-name">White</div>
+            <div class="color-swatch-var">--white</div>
+            <div class="color-swatch-hex">#FFFFFF</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:28px; background:var(--white); border:1px solid var(--border); border-radius:var(--radius-xl); padding:20px 24px;">
+        <div class="comp-label" style="margin-bottom:14px;">Color Usage Rules</div>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; gap:12px; align-items:baseline; font-size:13px; color:var(--ink-mid); padding:9px 12px; border-radius:var(--radius-md); border:1px solid var(--border-soft);">
+            <span style="font-family:var(--font-mono);font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--terra);white-space:nowrap;min-width:90px;">Left panel</span>
+            <span>Always <strong style="font-weight:600;color:var(--ink)">var(--parchment)</strong> background. Never white. This differentiates it from the form panel visually.</span>
+          </div>
+          <div style="display:flex; gap:12px; align-items:baseline; font-size:13px; color:var(--ink-mid); padding:9px 12px; border-radius:var(--radius-md); border:1px solid var(--border-soft);">
+            <span style="font-family:var(--font-mono);font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--terra);white-space:nowrap;min-width:90px;">Right panel</span>
+            <span>Always <strong style="font-weight:600;color:var(--ink)">var(--white)</strong>. The contrast between panels creates a clear spatial hierarchy.</span>
+          </div>
+          <div style="display:flex; gap:12px; align-items:baseline; font-size:13px; color:var(--ink-mid); padding:9px 12px; border-radius:var(--radius-md); border:1px solid var(--border-soft);">
+            <span style="font-family:var(--font-mono);font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--terra);white-space:nowrap;min-width:90px;">Terracotta</span>
+            <span>Tab indicators, active states, eyebrows, CTA hover fills, links, and stat deltas. Do not use for decorative purposes.</span>
+          </div>
+          <div style="display:flex; gap:12px; align-items:baseline; font-size:13px; color:var(--ink-mid); padding:9px 12px; border-radius:var(--radius-md); border:1px solid var(--border-soft);">
+            <span style="font-family:var(--font-mono);font-size:9px;letter-spacing:0.1em;text-transform:uppercase;color:var(--sage);white-space:nowrap;min-width:90px;">Sage</span>
+            <span>Positive deltas, success states only. Never as a primary accent. It must always mean "good news."</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── TYPOGRAPHY ─────────── -->
+    <section class="section" id="typography">
+      <div class="section-label">03 — Foundations</div>
+      <h2 class="section-title">Type <em>Scale</em></h2>
+      <p class="section-desc">Three font families with strictly defined roles. Mixing roles weakens the system — a stat value should always be Cormorant, a field label always JetBrains Mono.</p>
+
+      <!-- Display XL -->
+      <div class="type-sample-block">
+        <div class="type-sample-preview">
+          <div class="t-display-xl">Data should speak<br>for <em>itself.</em></div>
+        </div>
+        <div class="type-sample-meta">
+          <div class="type-meta-item"><div class="type-meta-label">Role</div><div class="type-meta-val">Display XL — Page hero</div></div>
+          <div class="type-meta-item"><div class="type-meta-label">Family</div><div class="type-meta-val">Cormorant Garamond</div></div>
+          <div class="type-meta-item"><div class="type-meta-label">Size</div><div class="type-meta-val">clamp(38px, 4.8vw, 60px)</div></div>
+          <div class="type-meta-item"><div class="type-meta-label">Weight / Tracking</div><div class="type-meta-val">300 / −2px</div></div>
+        </div>
+      </div>
+
+      <!-- Display L -->
+      <div class="type-sample-block">
+        <div class="type-sample-preview">
+          <div class="t-display-l">Welcome <em>back.</em></div>
+        </div>
+        <div class="type-sample-meta">
+          <div class="type-meta-item"><div class="type-meta-label">Role</div><div class="type-meta-val">Display L — Section / auth title</div></div>
+          <div class="type-meta-item"><div class="type-meta-label">Family</div><div class="type-meta-val">Cormorant Garamond</div></div>
+          <div class="type-meta-item"><div class="type-meta-label">Size</div><div class="type-meta-val">36–38px</div></div>
+          <div class="type-meta-item"><div class="type-meta-label">Weight / Tracking</div><div class="type-meta-val">400 / −1.2px</div></div>
+        </div>
+      </div>
+
+      <!-- Display M — stat -->
+      <div class="type-sample-block">
+        <div class="type-sample-preview">
+          <div class="t-display-m">4,200 &nbsp;&nbsp; 98K &nbsp;&nbsp; 99.2</div>
+        </div>
+        <div class="type-sample-meta">
+          <div class="type-meta-item"><div class="type-meta-label">Role</div><div class="type-meta-val">Display M — Stat values</div></div>
+          <div class="type-meta-item"><div class="type-meta-label">Family</div><div class="type-meta-val">Cormorant Garamond</div></div>
+          <div class="type-meta-item"><div class="type-meta-label">Size</div><div class="type-meta-val">28–30px</div></div>
+          <div class="type-meta-item"><div class="type-meta-label">Weight / Tracking</div><div class="type-meta-val">500 / −1px</div></div>
+        </div>
+      </div>
+
+      <!-- Body L -->
+      <div class="type-sample-block">
+        <div class="type-sample-preview">
+          <div class="t-body-l">Bridge the gap between spreadsheets and code. DataLens translates plain English into insights — no SQL required.</div>
+        </div>
+        <div class="type-sample-meta">
+          <div class="type-meta-item"><div class="type-meta-label">Role</div><div class="type-meta-val">Body L — Descriptive copy</div></div>
+          <div class="type-meta-item"><div class="type-meta-label">Family</div><div class="type-meta-val">Figtree</div></div>
+          <div class="type-meta-item"><div class="type-meta-label">Size</div><div class="type-meta-val">15px</div></div>
+          <div class="type-meta-item"><div class="type-meta-label">Weight / Leading</div><div class="type-meta-val">400 / 1.72</div></div>
+        </div>
+      </div>
+
+      <!-- Label -->
+      <div class="type-sample-block">
+        <div class="type-sample-preview">
+          <div class="t-label-xl">Sign In to Workspace</div>
+        </div>
+        <div class="type-sample-meta">
+          <div class="type-meta-item"><div class="type-meta-label">Role</div><div class="type-meta-val">Label XL — Button text</div></div>
+          <div class="type-meta-item"><div class="type-meta-label">Family</div><div class="type-meta-val">Figtree</div></div>
+          <div class="type-meta-item"><div class="type-meta-label">Size</div><div class="type-meta-val">14–14.5px</div></div>
+          <div class="type-meta-item"><div class="type-meta-label">Weight / Tracking</div><div class="type-meta-val">600 / +0.01em</div></div>
+        </div>
+      </div>
+
+      <!-- Mono -->
+      <div class="type-sample-block">
+        <div class="type-sample-preview" style="display:flex;flex-direction:column;gap:12px;">
+          <div class="t-mono-l">Intelligence-first analytics</div>
+          <div class="t-mono-m">Email Address</div>
+          <div class="t-mono-s">Analytics Platform v1.0</div>
+        </div>
+        <div class="type-sample-meta">
+          <div class="type-meta-item"><div class="type-meta-label">Role</div><div class="type-meta-val">Mono — Labels, eyebrows, captions</div></div>
+          <div class="type-meta-item"><div class="type-meta-label">Family</div><div class="type-meta-val">JetBrains Mono</div></div>
+          <div class="type-meta-item"><div class="type-meta-label">Sizes</div><div class="type-meta-val">8.5px / 9px / 9.5px / 10px</div></div>
+          <div class="type-meta-item"><div class="type-meta-label">Always</div><div class="type-meta-val">uppercase + tracking 0.14–0.22em</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── SPACING ─────────── -->
+    <section class="section" id="spacing">
+      <div class="section-label">04 — Foundations</div>
+      <h2 class="section-title">Spacing <em>Scale</em></h2>
+      <p class="section-desc">Base-4 scale named by the multiplier. All padding, margin, and gap values should come from this scale.</p>
+
+      <div class="border-wrap">
+        <table class="spacing-table">
+          <thead>
+            <tr>
+              <th>Token</th>
+              <th>Value</th>
+              <th>Visual</th>
+              <th>Common Use</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td><span class="spacing-token">--space-1</span></td><td><span class="spacing-val">4px</span></td><td><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:4px"></div></div></td><td><span class="spacing-use">Icon-to-text gap, badge padding top/bottom</span></td></tr>
+            <tr><td><span class="spacing-token">--space-2</span></td><td><span class="spacing-val">8px</span></td><td><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:8px"></div></div></td><td><span class="spacing-use">Button icon gap, form field icon gap</span></td></tr>
+            <tr><td><span class="spacing-token">--space-3</span></td><td><span class="spacing-val">12px</span></td><td><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:12px"></div></div></td><td><span class="spacing-use">Badge horizontal padding, nav item padding</span></td></tr>
+            <tr><td><span class="spacing-token">--space-4</span></td><td><span class="spacing-val">16px</span></td><td><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:16px"></div></div></td><td><span class="spacing-use">Form field stack gap, card inner padding</span></td></tr>
+            <tr><td><span class="spacing-token">--space-5</span></td><td><span class="spacing-val">20px</span></td><td><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:20px"></div></div></td><td><span class="spacing-use">Stat item separator gap, sidebar link padding</span></td></tr>
+            <tr><td><span class="spacing-token">--space-6</span></td><td><span class="spacing-val">24px</span></td><td><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:24px"></div></div></td><td><span class="spacing-use">Card padding, section sub-gap</span></td></tr>
+            <tr><td><span class="spacing-token">--space-8</span></td><td><span class="spacing-val">32px</span></td><td><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:32px"></div></div></td><td><span class="spacing-use">Auth title to tabs, hero section padding top</span></td></tr>
+            <tr><td><span class="spacing-token">--space-10</span></td><td><span class="spacing-val">40px</span></td><td><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:40px"></div></div></td><td><span class="spacing-use">Panel horizontal padding (right panel)</span></td></tr>
+            <tr><td><span class="spacing-token">--space-12</span></td><td><span class="spacing-val">48px</span></td><td><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:48px"></div></div></td><td><span class="spacing-use">Left panel padding top, main content padding</span></td></tr>
+            <tr><td><span class="spacing-token">--space-14</span></td><td><span class="spacing-val">56px</span></td><td><div class="spacing-bar-wrap"><div class="spacing-bar" style="width:56px"></div></div></td><td><span class="spacing-use">Left panel full horizontal padding</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ─────────── RADIUS + SHADOW ─────────── -->
+    <section class="section" id="radius">
+      <div class="section-label">05 — Foundations</div>
+      <h2 class="section-title">Radius &amp; <em>Shadow</em></h2>
+      <div class="section-rule"></div>
+
+      <div class="radius-row" style="margin-bottom:40px;">
+        <div class="radius-item">
+          <div class="radius-box" style="border-radius:4px"></div>
+          <div class="radius-label">
+            <div class="radius-name">Small</div>
+            <span class="radius-tok">--radius-sm</span>
+            <span class="radius-px">4px</span>
+          </div>
+        </div>
+        <div class="radius-item">
+          <div class="radius-box" style="border-radius:8px"></div>
+          <div class="radius-label">
+            <div class="radius-name">Medium</div>
+            <span class="radius-tok">--radius-md</span>
+            <span class="radius-px">8px</span>
+          </div>
+        </div>
+        <div class="radius-item">
+          <div class="radius-box" style="border-radius:10px"></div>
+          <div class="radius-label">
+            <div class="radius-name">Large</div>
+            <span class="radius-tok">--radius-lg</span>
+            <span class="radius-px">10px — buttons, inputs</span>
+          </div>
+        </div>
+        <div class="radius-item">
+          <div class="radius-box" style="border-radius:14px"></div>
+          <div class="radius-label">
+            <div class="radius-name">XL</div>
+            <span class="radius-tok">--radius-xl</span>
+            <span class="radius-px">14px — cards, panels</span>
+          </div>
+        </div>
+        <div class="radius-item">
+          <div class="radius-box" style="border-radius:9999px"></div>
+          <div class="radius-label">
+            <div class="radius-name">Full</div>
+            <span class="radius-tok">--radius-full</span>
+            <span class="radius-px">9999px — pills, badges</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="shadow-row">
+        <div class="shadow-item">
+          <div class="shadow-block" style="box-shadow:0 1px 3px rgba(28,21,16,0.07)"></div>
+          <div class="shadow-info">
+            <div class="shadow-name">Small</div>
+            <span class="shadow-tok">--shadow-sm</span>
+            <span class="shadow-val">0 1px 3px rgba(28,21,16,0.07)</span>
+          </div>
+        </div>
+        <div class="shadow-item">
+          <div class="shadow-block" style="box-shadow:0 2px 8px rgba(28,21,16,0.12)"></div>
+          <div class="shadow-info">
+            <div class="shadow-name">Medium</div>
+            <span class="shadow-tok">--shadow-md</span>
+            <span class="shadow-val">0 2px 8px rgba(28,21,16,0.12)</span>
+          </div>
+        </div>
+        <div class="shadow-item">
+          <div class="shadow-block" style="box-shadow:0 6px 20px rgba(194,85,57,0.22)"></div>
+          <div class="shadow-info">
+            <div class="shadow-name">Large (Terra)</div>
+            <span class="shadow-tok">--shadow-lg</span>
+            <span class="shadow-val">0 6px 20px rgba(194,85,57,0.22)</span>
+          </div>
+        </div>
+        <div class="shadow-item">
+          <div class="shadow-block" style="box-shadow:0 0 0 4px rgba(194,85,57,0.22); border:1.5px solid #C25539"></div>
+          <div class="shadow-info">
+            <div class="shadow-name">Focus Ring</div>
+            <span class="shadow-tok">--shadow-focus</span>
+            <span class="shadow-val">0 0 0 4px rgba(194,85,57,0.22)</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── MOTION ─────────── -->
+    <section class="section" id="motion">
+      <div class="section-label">06 — Foundations</div>
+      <h2 class="section-title">Motion <em>System</em></h2>
+      <p class="section-desc">Named easing curves and durations. The enter curve uses a light spring overshoot. The spring curve is more pronounced and reserved for indicators.</p>
+
+      <div class="motion-row" style="margin-bottom:28px;">
+        <div class="motion-card">
+          <div class="motion-card-label">Easing</div>
+          <div class="motion-card-name">Enter</div>
+          <div class="motion-card-val">cubic-bezier(0.22, 1, 0.36, 1)</div>
+          <div class="motion-card-use">Page entrances, card reveals, stagger sequences. Light spring feel — no harsh overshoot.</div>
+        </div>
+        <div class="motion-card">
+          <div class="motion-card-label">Easing</div>
+          <div class="motion-card-name">Spring</div>
+          <div class="motion-card-val">cubic-bezier(0.34, 1.56, 0.64, 1)</div>
+          <div class="motion-card-use">Tab indicator sliding, toggle states. Pronounced bounce that draws the eye.</div>
+        </div>
+        <div class="motion-card">
+          <div class="motion-card-label">Easing</div>
+          <div class="motion-card-name">Standard</div>
+          <div class="motion-card-val">cubic-bezier(0.4, 0, 0.2, 1)</div>
+          <div class="motion-card-use">Color transitions, hover states, opacity changes. Material-like. Smooth and neutral.</div>
+        </div>
+        <div class="motion-card">
+          <div class="motion-card-label">Easing</div>
+          <div class="motion-card-name">Exit</div>
+          <div class="motion-card-val">cubic-bezier(0.4, 0, 1, 1)</div>
+          <div class="motion-card-use">Elements leaving the screen. Quick start, fast exit. Exits should always feel faster than entrances.</div>
+        </div>
+      </div>
+
+      <div class="dur-row" style="margin-bottom:32px;">
+        <div class="dur-chip">
+          <div class="dur-val">150</div>
+          <span class="dur-tok">--dur-fast</span>
+          <span class="dur-use">Hover color, icon micro</span>
+        </div>
+        <div class="dur-chip">
+          <div class="dur-val">220</div>
+          <span class="dur-tok">--dur-base</span>
+          <span class="dur-use">Border, bg, opacity</span>
+        </div>
+        <div class="dur-chip">
+          <div class="dur-val">350</div>
+          <span class="dur-tok">--dur-slow</span>
+          <span class="dur-use">Button fill reveal</span>
+        </div>
+        <div class="dur-chip">
+          <div class="dur-val">600</div>
+          <span class="dur-tok">--dur-enter</span>
+          <span class="dur-use">Page, card entrance</span>
+        </div>
+      </div>
+
+      <!-- Stagger demo -->
+      <div class="comp-canvas parchment-bg">
+        <div class="comp-label">Stagger entrance — 80ms delay between items <span class="comp-label-tag">Interactive</span></div>
+        <div class="stagger-demo" id="stagger-demo">
+          <div class="stagger-bar" style="width:85%"></div>
+          <div class="stagger-bar" style="width:68%"></div>
+          <div class="stagger-bar" style="width:75%"></div>
+          <div class="stagger-bar" style="width:55%"></div>
+          <div class="stagger-bar" style="width:90%"></div>
+        </div>
+        <button class="play-btn" onclick="playStagger()">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+          Play animation
+        </button>
+      </div>
+    </section>
+
+    <!-- ─────────── BUTTONS ─────────── -->
+    <section class="section" id="buttons">
+      <div class="section-label">07 — Components</div>
+      <h2 class="section-title">Button <em>System</em></h2>
+      <p class="section-desc">Five variants. The Primary button has a terracotta fill that slides in from the left on hover — the signature interaction of the system.</p>
+
+      <div class="comp-canvas">
+        <div class="comp-label">Primary <span class="comp-label-tag">Ink → Terracotta on hover</span></div>
+        <div class="btn-row">
+          <button class="btn-primary">
+            <span>Sign In to Workspace
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
+          </button>
+          <button class="btn-primary">
+            <span>Create Account
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+            </span>
+          </button>
+          <button class="btn-loading">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="spin-icon"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>
+            Signing in…
+          </button>
+        </div>
+      </div>
+
+      <div class="comp-canvas">
+        <div class="comp-label">Secondary, Ghost, Danger &amp; Small</div>
+        <div class="btn-row">
+          <button class="btn-secondary">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+            Learn More
+          </button>
+          <button class="btn-ghost">Forgot password?</button>
+          <button class="btn-danger">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/></svg>
+            Delete Dataset
+          </button>
+          <button class="btn-sm">Export CSV</button>
+          <button class="btn-sm">+ Add filter</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── INPUTS ─────────── -->
+    <section class="section" id="inputs">
+      <div class="section-label">08 — Components</div>
+      <h2 class="section-title">Form <em>Inputs</em></h2>
+      <p class="section-desc">Inputs use a JetBrains Mono uppercase label. Focus state applies a terracotta border, warm glow, and tints the icon. Error state adds a shake animation on appearance.</p>
+
+      <div class="comp-canvas">
+        <div class="comp-label">Input states</div>
+        <div class="field-stack-demo">
+          <div class="field">
+            <label class="field-label" for="d-email">Email Address</label>
+            <div class="field-box">
+              <span class="field-ico">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              </span>
+              <input id="d-email" class="field-input" type="email" placeholder="you@company.com">
+            </div>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="d-pw">Password</label>
+            <div class="field-box">
+              <span class="field-ico">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              </span>
+              <input id="d-pw" class="field-input" type="password" placeholder="••••••••••••">
+            </div>
+            <span class="field-hint">Minimum 8 characters.</span>
+          </div>
+
+          <div class="field">
+            <label class="field-label" for="d-err">Email Address — Error State</label>
+            <div class="field-box error">
+              <span class="field-ico" style="color:var(--terra)">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+              </span>
+              <input id="d-err" class="field-input" type="email" value="not-an-email">
+            </div>
+            <span class="field-hint err">Please enter a valid email address.</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── TABS ─────────── -->
+    <section class="section" id="tabs">
+      <div class="section-label">09 — Components</div>
+      <h2 class="section-title">Tab <em>Switcher</em></h2>
+      <p class="section-desc">A 2px terracotta underline indicator slides between tabs using the spring easing curve. The sliding element should always be positioned with JS reading actual button dimensions.</p>
+
+      <div class="comp-canvas">
+        <div class="comp-label">Tab switcher — click to interact <span class="comp-label-tag">Interactive</span></div>
+        <div class="tabs-wrap" id="demo-tabs">
+          <div class="tab-indicator-bar" id="demo-tab-bar"></div>
+          <button class="tab-item active" id="dtab-0" onclick="switchTab(0)">Sign In</button>
+          <button class="tab-item" id="dtab-1" onclick="switchTab(1)">Sign Up</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── BADGES ─────────── -->
+    <section class="section" id="badges">
+      <div class="section-label">10 — Components</div>
+      <h2 class="section-title">Badges &amp; <em>Pills</em></h2>
+      <div class="section-rule"></div>
+
+      <div class="comp-canvas">
+        <div class="comp-label">Status badges</div>
+        <div class="badge-row">
+          <span class="badge badge-neutral"><span class="badge-dot"></span>Neutral</span>
+          <span class="badge badge-terra"><span class="badge-dot"></span>Active</span>
+          <span class="badge badge-sage"><span class="badge-dot"></span>Success</span>
+          <span class="badge badge-ink">New</span>
+        </div>
+      </div>
+
+      <div class="comp-canvas parchment-bg">
+        <div class="comp-label">Feature pills — left panel component</div>
+        <div style="display:flex;flex-wrap:wrap;gap:9px;">
+          <div class="feature-pill"><span class="fp-dot"></span>No-Code Cleaning</div>
+          <div class="feature-pill"><span class="fp-dot"></span>AI-Powered Queries</div>
+          <div class="feature-pill"><span class="fp-dot"></span>Auto Visualization</div>
+          <div class="feature-pill"><span class="fp-dot"></span>Pyodide Runtime</div>
+          <div class="feature-pill"><span class="fp-dot"></span>Multi-format Ingest</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── FEEDBACK ─────────── -->
+    <section class="section" id="feedback">
+      <div class="section-label">11 — Components</div>
+      <h2 class="section-title">Feedback <em>Elements</em></h2>
+      <div class="section-rule"></div>
+
+      <div class="comp-canvas" style="display:flex;flex-direction:column;gap:14px;">
+        <div class="comp-label">Error box</div>
+        <div class="error-demo">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;margin-top:1px"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          Passwords do not match. Please check and try again.
+        </div>
+        <div class="divider-demo"><span>or continue with</span></div>
+      </div>
+    </section>
+
+    <!-- ─────────── STATS ─────────── -->
+    <section class="section" id="stats">
+      <div class="section-label">12 — Components</div>
+      <h2 class="section-title">Stat <em>Display</em></h2>
+      <p class="section-desc">Cormorant Garamond numerals at 28–30px give statistics editorial weight. The delta below uses JetBrains Mono in sage green for positive values.</p>
+
+      <div class="comp-canvas parchment-bg">
+        <div class="comp-label">Stat row — left panel footer</div>
+        <div class="stats-demo">
+          <div class="stat-demo-item">
+            <div class="stat-demo-val">4.2K</div>
+            <div class="stat-demo-lbl">Datasets</div>
+            <div class="stat-demo-delta">+18% this mo.</div>
+          </div>
+          <div class="stat-demo-item">
+            <div class="stat-demo-val">98K</div>
+            <div class="stat-demo-lbl">Queries</div>
+            <div class="stat-demo-delta">+34% this mo.</div>
+          </div>
+          <div class="stat-demo-item">
+            <div class="stat-demo-val">99.2</div>
+            <div class="stat-demo-lbl">Accuracy %</div>
+            <div class="stat-demo-delta">Maintained</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── NAVIGATION ─────────── -->
+    <section class="section" id="navigation">
+      <div class="section-label">13 — Components</div>
+      <h2 class="section-title">Navigation <em>List</em></h2>
+      <p class="section-desc">Dark ink background with parchment text. Active item uses a 2px left terracotta border and a subtle terracotta background tint. Inactive hover shows a 4% white overlay.</p>
+
+      <div class="comp-canvas">
+        <div class="comp-label">Sidebar navigation</div>
+        <div class="nav-demo">
+          <div class="nav-demo-item active"><span class="nav-demo-dot"></span>Datasets</div>
+          <div class="nav-demo-item"><span class="nav-demo-dot"></span>Queries</div>
+          <div class="nav-demo-item"><span class="nav-demo-dot"></span>Visualizations</div>
+          <div class="nav-demo-item"><span class="nav-demo-dot"></span>Settings</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── LAYOUT ─────────── -->
+    <section class="section" id="layout">
+      <div class="section-label">14 — Patterns</div>
+      <h2 class="section-title">Page <em>Layout</em></h2>
+      <p class="section-desc">Authentication pages use a 52/48 split. Left panel carries brand, editorial copy, and proof points on parchment. Right panel holds the form on white. A single 1px border-soft line separates them.</p>
+
+      <div class="layout-diagram">
+        <div class="layout-left">
+          <div class="layout-zone-label">Left panel — 52%</div>
+          <div class="layout-zone-features">
+            <div class="layout-zone-feat"><span class="lzf-dot"></span>Brand mark + wordmark</div>
+            <div class="layout-zone-feat"><span class="lzf-dot"></span>Eyebrow + editorial headline</div>
+            <div class="layout-zone-feat"><span class="lzf-dot"></span>Description copy</div>
+            <div class="layout-zone-feat"><span class="lzf-dot"></span>Feature list (4 items)</div>
+            <div class="layout-zone-feat"><span class="lzf-dot"></span>Horizontal rule</div>
+            <div class="layout-zone-feat"><span class="lzf-dot"></span>Stats row</div>
+          </div>
+          <div class="layout-zone-pct">52%</div>
+        </div>
+        <div class="layout-right">
+          <div style="display:flex;flex-direction:column;gap:4px;margin-right:28px;font-family:var(--font-mono);font-size:8px;letter-spacing:0.12em;color:var(--ink-light);text-align:right;">
+            <span>Right panel — 48%</span>
+            <span style="color:var(--terra);margin-top:4px;">max-width 380px</span>
+          </div>
+          <div class="layout-form-mock">
+            <div style="height:28px;background:var(--parchment);border-radius:4px;margin-bottom:4px"></div>
+            <div style="height:14px;background:var(--border-soft);border-radius:3px;width:80%;margin-bottom:14px"></div>
+            <div class="mock-field"></div>
+            <div class="mock-field"></div>
+            <div class="mock-btn"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:20px; display:grid; grid-template-columns:1fr 1fr; gap:12px; font-size:13px; color:var(--ink-mid);">
+        <div style="padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--white);">
+          <div style="font-family:var(--font-mono);font-size:8.5px;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink-light);margin-bottom:6px;">Breakpoint — Mobile</div>
+          Left panel hides below 860px. Right panel fills full width with no separator line.
+        </div>
+        <div style="padding:14px 16px;border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--white);">
+          <div style="font-family:var(--font-mono);font-size:8.5px;letter-spacing:0.14em;text-transform:uppercase;color:var(--ink-light);margin-bottom:6px;">Panel separator</div>
+          1px <code style="font-family:var(--font-mono);font-size:11px;color:var(--terra);">var(--border-soft)</code> vertical line. Positioned with a ::before pseudo on the right panel.
+        </div>
+      </div>
+    </section>
+
+    <!-- ─────────── TOKEN REFERENCE ─────────── -->
+    <section class="section" id="tokens">
+      <div class="section-label">15 — Reference</div>
+      <h2 class="section-title">CSS <em>Tokens</em></h2>
+      <p class="section-desc">Copy this :root block into your global stylesheet. All component styles reference these variables — changing a token propagates everywhere.</p>
+
+      <div class="code-block">
+<span class="code-comment">/* ── DataLens Design Tokens v1.0 ─────────────────────────── */</span>
+<span class="code-var">:root</span> {
+
+  <span class="code-comment">/* Color — Neutral */</span>
+  <span class="code-var">--parchment-hi</span>:   <span class="code-val">#FAF7F2</span>;   <span class="code-comment">/* page background */</span>
+  <span class="code-var">--parchment</span>:      <span class="code-val">#F4EFE6</span>;   <span class="code-comment">/* left panel fill */</span>
+  <span class="code-var">--parchment-lo</span>:   <span class="code-val">#EDE7DC</span>;   <span class="code-comment">/* hover fills, dividers */</span>
+  <span class="code-var">--white</span>:           <span class="code-val">#FFFFFF</span>;   <span class="code-comment">/* right panel, form bg */</span>
+  <span class="code-var">--ink</span>:             <span class="code-val">#1C1510</span>;   <span class="code-comment">/* primary text, dark CTA */</span>
+  <span class="code-var">--ink-mid</span>:         <span class="code-val">#4A3D35</span>;   <span class="code-comment">/* secondary text */</span>
+  <span class="code-var">--ink-light</span>:       <span class="code-val">#8A7D74</span>;   <span class="code-comment">/* muted labels, hints */</span>
+  <span class="code-var">--ink-ghost</span>:       <span class="code-val">#C4B9B0</span>;   <span class="code-comment">/* placeholder text */</span>
+  <span class="code-var">--border</span>:          <span class="code-val">#DDD5C9</span>;   <span class="code-comment">/* default borders */</span>
+  <span class="code-var">--border-soft</span>:     <span class="code-val">#EDE7DC</span>;   <span class="code-comment">/* very subtle dividers */</span>
+  <span class="code-var">--border-strong</span>:   <span class="code-val">#C4B9B0</span>;   <span class="code-comment">/* emphasis borders */</span>
+
+  <span class="code-comment">/* Color — Accent */</span>
+  <span class="code-var">--terra</span>:           <span class="code-val">#C25539</span>;   <span class="code-comment">/* primary accent — use sparingly */</span>
+  <span class="code-var">--terra-dark</span>:      <span class="code-val">#9E3D26</span>;   <span class="code-comment">/* text on terra-dim backgrounds */</span>
+  <span class="code-var">--terra-dim</span>:       <span class="code-val">rgba(194, 85, 57, 0.09)</span>;
+  <span class="code-var">--terra-glow</span>:      <span class="code-val">rgba(194, 85, 57, 0.22)</span>;
+
+  <span class="code-comment">/* Color — Semantic */</span>
+  <span class="code-var">--sage</span>:            <span class="code-val">#4D7A60</span>;   <span class="code-comment">/* positive delta, success only */</span>
+  <span class="code-var">--sage-dim</span>:        <span class="code-val">rgba(77, 122, 96, 0.12)</span>;
+
+  <span class="code-comment">/* Typography */</span>
+  <span class="code-var">--font-display</span>:   <span class="code-val">'Cormorant Garamond', Georgia, serif</span>;
+  <span class="code-var">--font-body</span>:      <span class="code-val">'Figtree', system-ui, sans-serif</span>;
+  <span class="code-var">--font-mono</span>:      <span class="code-val">'JetBrains Mono', 'Courier New', monospace</span>;
+
+  <span class="code-comment">/* Spacing (base-4) */</span>
+  <span class="code-var">--space-1</span>:  <span class="code-val">4px</span>;   <span class="code-var">--space-2</span>:  <span class="code-val">8px</span>;   <span class="code-var">--space-3</span>:  <span class="code-val">12px</span>;
+  <span class="code-var">--space-4</span>:  <span class="code-val">16px</span>;  <span class="code-var">--space-5</span>:  <span class="code-val">20px</span>;  <span class="code-var">--space-6</span>:  <span class="code-val">24px</span>;
+  <span class="code-var">--space-8</span>:  <span class="code-val">32px</span>;  <span class="code-var">--space-10</span>: <span class="code-val">40px</span>;  <span class="code-var">--space-12</span>: <span class="code-val">48px</span>;
+  <span class="code-var">--space-14</span>: <span class="code-val">56px</span>;
+
+  <span class="code-comment">/* Border Radius */</span>
+  <span class="code-var">--radius-sm</span>:   <span class="code-val">4px</span>;
+  <span class="code-var">--radius-md</span>:   <span class="code-val">8px</span>;
+  <span class="code-var">--radius-lg</span>:   <span class="code-val">10px</span>;
+  <span class="code-var">--radius-xl</span>:   <span class="code-val">14px</span>;
+  <span class="code-var">--radius-full</span>: <span class="code-val">9999px</span>;
+
+  <span class="code-comment">/* Shadow */</span>
+  <span class="code-var">--shadow-sm</span>:    <span class="code-val">0 1px 3px rgba(28,21,16,0.07)</span>;
+  <span class="code-var">--shadow-md</span>:    <span class="code-val">0 2px 8px rgba(28,21,16,0.12)</span>;
+  <span class="code-var">--shadow-lg</span>:    <span class="code-val">0 6px 20px rgba(194,85,57,0.22)</span>;
+  <span class="code-var">--shadow-focus</span>: <span class="code-val">0 0 0 4px rgba(194,85,57,0.22)</span>;
+
+  <span class="code-comment">/* Motion */</span>
+  <span class="code-var">--ease-enter</span>:  <span class="code-val">cubic-bezier(0.22, 1, 0.36, 1)</span>;
+  <span class="code-var">--ease-spring</span>: <span class="code-val">cubic-bezier(0.34, 1.56, 0.64, 1)</span>;
+  <span class="code-var">--ease-std</span>:    <span class="code-val">cubic-bezier(0.4, 0, 0.2, 1)</span>;
+  <span class="code-var">--ease-exit</span>:   <span class="code-val">cubic-bezier(0.4, 0, 1, 1)</span>;
+  <span class="code-var">--dur-fast</span>:   <span class="code-val">150ms</span>;
+  <span class="code-var">--dur-base</span>:   <span class="code-val">220ms</span>;
+  <span class="code-var">--dur-slow</span>:   <span class="code-val">350ms</span>;
+  <span class="code-var">--dur-enter</span>:  <span class="code-val">600ms</span>;
 }
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<script>
+/* ── Tab switcher demo ── */
+function switchTab(idx) {
+  var tabs = document.querySelectorAll('#demo-tabs .tab-item');
+  var bar = document.getElementById('demo-tab-bar');
+  tabs.forEach(function(t, i) { t.classList.toggle('active', i === idx); });
+  var active = tabs[idx];
+  if (active) { bar.style.left = active.offsetLeft + 'px'; bar.style.width = active.offsetWidth + 'px'; }
+}
+window.addEventListener('load', function() {
+  setTimeout(function() { switchTab(0); }, 80);
+});
+
+/* ── Stagger animation ── */
+function playStagger() {
+  var demo = document.getElementById('stagger-demo');
+  demo.classList.remove('playing');
+  demo.offsetHeight;
+  demo.classList.add('playing');
+}
+
+/* ── Active nav link on scroll ── */
+var sections = document.querySelectorAll('section[id]');
+var navLinks = document.querySelectorAll('.nav-link');
+var observer = new IntersectionObserver(function(entries) {
+  entries.forEach(function(entry) {
+    if (entry.isIntersecting) {
+      var id = entry.target.id;
+      navLinks.forEach(function(l) {
+        l.classList.toggle('active', l.getAttribute('href') === '#' + id);
+      });
+    }
+  });
+}, { threshold: 0.3 });
+sections.forEach(function(s) { observer.observe(s); });
+</script>
+
+</body>
+</html>
